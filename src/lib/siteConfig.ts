@@ -1,30 +1,30 @@
 export const siteConfig = {
   name: "MyoMed™",
   shortName: "MYOMED",
-  tagline: "Make Wellness Part of Your Everyday",
+  tagline: "Make wellness part of your everyday.",
   description:
-    "Thoughtfully chosen wellness essentials for everyday comfort, care, and recovery. 90-day money-back guarantee & free shipping.",
+    "Thoughtfully chosen essentials for everyday comfort, care and recovery. 90 Days Money-Back Guarantee & Free Shipping all over India.",
   currency: {
-    code: "PKR",
+    code: "INR",
     symbol: "Rs.",
-    locale: "en-PK",
+    locale: "en-IN",
   },
-  freeShippingThreshold: 5000,
-  standardShippingFee: 250,
+  freeShippingThreshold: 0,
+  standardShippingFee: 0,
   supportEmail: "support@myomedhealth.in",
-  supportPhone: "+92 300 1234567",
-  whatsappNumber: "923001234567",
+  supportPhone: "+91 98765 43210",
+  whatsappNumber: "919876543210",
   announcements: [
     {
       text: "🎁 90 DAYS MONEY-BACK GUARANTEE | SHOP WITH CONFIDENCE – DISCOVER MYOMED TODAY!",
       href: "/shop",
     },
     {
-      text: "Free Shipping all over Nationwide",
-      href: "/shop",
+      text: "Free Shipping all over India",
+      href: "/product/nmes-knee-massager-myomed",
     },
     {
-      text: "Up to 50% off all wellness essentials",
+      text: "50% off all orders",
       href: "/shop",
     },
   ],

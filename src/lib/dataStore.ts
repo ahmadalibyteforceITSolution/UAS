@@ -1,6 +1,12 @@
 import { connectToDatabase } from "@/lib/mongodb";
 import { ProductModel } from "@/models/Product";
 import { OrderModel, type OrderRecord, type OrderStatus } from "@/models/Order";
+import {
+  LeadModel,
+  type LeadCartItem,
+  type LeadRecord,
+  type LeadStatus,
+} from "@/models/Lead";
 import { SEED_PRODUCTS, type ProductItem } from "@/lib/seedData";
 
 // Global in-memory fallback store when MONGODB_URI is not configured yet.
@@ -9,6 +15,8 @@ declare global {
   var demoProductsStore: ProductItem[] | undefined;
   // eslint-disable-next-line no-var
   var demoOrdersStore: OrderRecord[] | undefined;
+  // eslint-disable-next-line no-var
+  var demoLeadsStore: LeadRecord[] | undefined;
 }
 
 function getDemoProducts(): ProductItem[] {
@@ -76,6 +84,68 @@ function getDemoOrders(): OrderRecord[] {
     ];
   }
   return global.demoOrdersStore;
+}
+
+function getDemoLeads(): LeadRecord[] {
+  if (!global.demoLeadsStore) {
+    global.demoLeadsStore = [
+      {
+        _id: "lead-demo-1",
+        phone: "+91 98765 43210",
+        status: "New Lead",
+        items: [
+          {
+            productId: "prod-knee-pro",
+            slug: "nmes-knee-massager-myomed",
+            name: "NMES KNEE MASSAGER – MYOMED™",
+            image: "/images/knee-massager.svg",
+            price: 2499,
+            quantity: 1,
+          },
+        ],
+        subtotal: 2499,
+        source: "Add to Cart Checkout",
+        createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+        updatedAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+      },
+      {
+        _id: "lead-demo-2",
+        phone: "+91 91234 56789",
+        status: "Contacted",
+        items: [
+          {
+            productId: "prod-ankle-pro",
+            slug: "ankle-relief-pro",
+            name: "Ankle Relief Pro",
+            image: "/images/ankle-massager.svg",
+            price: 2500,
+            quantity: 1,
+          },
+        ],
+        subtotal: 2500,
+        source: "Add to Cart Checkout",
+        createdAt: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
+        updatedAt: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
+      },
+    ];
+  }
+  return global.demoLeadsStore;
+}
+
+function serializeLead(doc: unknown): LeadRecord {
+  const record = doc as Record<string, unknown>;
+  const createdAt = record.createdAt
+    ? new Date(record.createdAt as string | Date).toISOString()
+    : new Date().toISOString();
+  const updatedAt = record.updatedAt
+    ? new Date(record.updatedAt as string | Date).toISOString()
+    : createdAt;
+  return {
+    ...(record as unknown as LeadRecord),
+    _id: String(record._id),
+    createdAt,
+    updatedAt,
+  };
 }
 
 function serializeProduct(doc: unknown): ProductItem {
@@ -254,6 +324,12 @@ export async function createOrder(
       orderNumber,
       status: "Pending",
     });
+    // Mark latest matching phone lead as Converted if it exists
+    await LeadModel.findOneAndUpdate(
+      { phone: payload.phone, status: { $in: ["New Lead", "Contacted"] } },
+      { status: "Converted", orderNumber },
+      { sort: { createdAt: -1 } }
+    );
     return {
       order: serializeOrder(created.toObject()),
       source: "mongodb",
@@ -268,7 +344,96 @@ export async function createOrder(
     createdAt: new Date().toISOString(),
   };
   getDemoOrders().unshift(record);
+  const matchingLead = getDemoLeads().find(
+    (l) =>
+      l.phone.replace(/\D/g, "") === payload.phone.replace(/\D/g, "") &&
+      (l.status === "New Lead" || l.status === "Contacted")
+  );
+  if (matchingLead) {
+    matchingLead.status = "Converted";
+    matchingLead.orderNumber = orderNumber;
+    matchingLead.updatedAt = new Date().toISOString();
+  }
   return { order: record, source: "demo" };
+}
+
+export async function listLeads(): Promise<{
+  leads: LeadRecord[];
+  source: "mongodb" | "demo";
+}> {
+  const db = await connectToDatabase();
+  if (db) {
+    const docs = await LeadModel.find().sort({ createdAt: -1 }).lean();
+    return {
+      leads: docs.map((d) =>
+        serializeLead(d as unknown as Record<string, unknown>)
+      ),
+      source: "mongodb",
+    };
+  }
+
+  return { leads: [...getDemoLeads()], source: "demo" };
+}
+
+export async function createLead(payload: {
+  phone: string;
+  items: LeadCartItem[];
+  subtotal: number;
+  source?: string;
+}): Promise<{ lead: LeadRecord; source: "mongodb" | "demo" }> {
+  const db = await connectToDatabase();
+  if (db) {
+    const created = await LeadModel.create({
+      phone: payload.phone,
+      items: payload.items,
+      subtotal: payload.subtotal,
+      source: payload.source || "Add to Cart Checkout",
+      status: "New Lead",
+    });
+    return {
+      lead: serializeLead(created.toObject()),
+      source: "mongodb",
+    };
+  }
+
+  const now = new Date().toISOString();
+  const record: LeadRecord = {
+    _id: `lead-${Date.now()}`,
+    phone: payload.phone,
+    status: "New Lead",
+    items: payload.items,
+    subtotal: payload.subtotal,
+    source: payload.source || "Add to Cart Checkout",
+    createdAt: now,
+    updatedAt: now,
+  };
+  getDemoLeads().unshift(record);
+  return { lead: record, source: "demo" };
+}
+
+export async function updateLeadStatus(
+  id: string,
+  status: LeadStatus,
+  orderNumber?: string
+): Promise<LeadRecord | null> {
+  const db = await connectToDatabase();
+  if (db) {
+    const update: Record<string, unknown> = { status };
+    if (orderNumber) update.orderNumber = orderNumber;
+    const updated = await LeadModel.findByIdAndUpdate(id, update, {
+      new: true,
+    }).lean();
+    return updated
+      ? serializeLead(updated as unknown as Record<string, unknown>)
+      : null;
+  }
+
+  const found = getDemoLeads().find((l) => l._id === id);
+  if (!found) return null;
+  found.status = status;
+  if (orderNumber) found.orderNumber = orderNumber;
+  found.updatedAt = new Date().toISOString();
+  return found;
 }
 
 export async function updateOrderStatus(

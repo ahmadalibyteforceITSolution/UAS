@@ -12,7 +12,7 @@ const TRUST_PILLARS = [
   {
     icon: Truck,
     line1: "FREE SHIPPING",
-    line2: "ALL OVER NATIONWIDE",
+    line2: "ALL OVER INDIA",
   },
   {
     icon: RotateCcw,

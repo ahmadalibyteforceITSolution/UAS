@@ -20,6 +20,10 @@ interface CartContextValue {
   subtotal: number;
   shippingFee: number;
   total: number;
+  capturedPhone: string;
+  capturedLeadId: string | null;
+  setCapturedLead: (phone: string, leadId?: string | null) => void;
+  clearCapturedLead: () => void;
   openCart: () => void;
   closeCart: () => void;
   addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
@@ -29,11 +33,14 @@ interface CartContextValue {
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
-const STORAGE_KEY = "velomed_cart_v1";
+const STORAGE_KEY = "myomed_cart_v1";
+const PHONE_KEY = "myomed_captured_phone_v1";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [capturedPhone, setCapturedPhone] = useState("");
+  const [capturedLeadId, setCapturedLeadId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -43,6 +50,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) setItems(parsed);
       }
+      const savedPhone = sessionStorage.getItem(PHONE_KEY);
+      if (savedPhone) setCapturedPhone(savedPhone);
     } catch {
       // ignore storage errors
     } finally {
@@ -58,6 +67,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
   }, [items, hydrated]);
+
+  const setCapturedLead = (phone: string, leadId?: string | null) => {
+    setCapturedPhone(phone);
+    if (leadId !== undefined) setCapturedLeadId(leadId);
+    try {
+      sessionStorage.setItem(PHONE_KEY, phone);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const clearCapturedLead = () => {
+    setCapturedPhone("");
+    setCapturedLeadId(null);
+    try {
+      sessionStorage.removeItem(PHONE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const addItem = (item: Omit<CartItem, "quantity">, quantity = 1) => {
     setItems((prev) => {
@@ -93,7 +122,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const shippingFee =
-    subtotal === 0 || subtotal >= siteConfig.freeShippingThreshold
+    subtotal === 0 ||
+    siteConfig.freeShippingThreshold === 0 ||
+    subtotal >= siteConfig.freeShippingThreshold
       ? 0
       : siteConfig.standardShippingFee;
   const total = subtotal + shippingFee;
@@ -107,6 +138,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         subtotal,
         shippingFee,
         total,
+        capturedPhone,
+        capturedLeadId,
+        setCapturedLead,
+        clearCapturedLead,
         openCart: () => setIsOpen(true),
         closeCart: () => setIsOpen(false),
         addItem,

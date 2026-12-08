@@ -15,31 +15,31 @@ interface ReviewSlide {
 const CUSTOMER_REVIEWS: ReviewSlide[] = [
   {
     quote:
-      "Bought this for my mother's knee stiffness. Within 10 days of using it twice daily, she can climb stairs with so much more comfort and ease.",
-    author: "Tariq Mahmood",
-    productName: "ThermaKnee Pro — Heated Red Light Knee Massager",
-    productSlug: "thermaknee-pro-heated-knee-massager",
+      "Bought the NMES Knee Massager for my mother's daily stiffness. The rapid warmth and gentle vibration make her evenings so much more comfortable.",
+    author: "Ananya Iyer",
+    productName: "NMES KNEE MASSAGER – MYOMED™",
+    productSlug: "nmes-knee-massager-myomed",
   },
   {
     quote:
-      "After 12-hour hospital shifts my ankles swell badly. The 360° air compression paired with steady warmth feels genuinely soothing every evening.",
-    author: "Dr. Ayesha Farooq",
-    productName: "AnkleRelief Pro — Air Compression & Heat Wrap",
-    productSlug: "anklerelief-pro-compression-heat-wrap",
+      "After long work shifts my ankles feel heavy and tired. Ankle Relief Pro wraps smoothly and delivers steady soothing warmth every single evening.",
+    author: "Priya Sharma",
+    productName: "Ankle Relief Pro",
+    productSlug: "ankle-relief-pro",
   },
   {
     quote:
-      "I stare at screens for 10+ hours a day. 15 minutes with the warm compress and gentle temple massage before bed completely clears my eye strain.",
-    author: "Hamza Siddiqui",
-    productName: "OculaZen Smart Heated Eye Massager",
-    productSlug: "oculazen-smart-heated-eye-massager",
+      "I stare at monitors for 10+ hours daily. 15 minutes with the warm compress and gentle air pressure before bed completely melts away my eye strain.",
+    author: "Rohan Verma",
+    productName: "Eye Massager",
+    productSlug: "eye-massager",
   },
   {
     quote:
-      "My lower back used to lock up after long highway drives. The ergonomic support plus cordless infrared heat has made everyday travel effortless.",
-    author: "Kamran Qureshi",
-    productName: "SpineDecomp Heated Lumbar & Posture Belt",
-    productSlug: "spinedecomp-heated-lumbar-support-belt",
+      "Packaging was super careful, delivery was free and quick, and the build quality feels genuinely premium. Already ordered a second one for my dad.",
+    author: "Siddharth Mehta",
+    productName: "NMES KNEE MASSAGER – MYOMED™",
+    productSlug: "nmes-knee-massager-myomed",
   },
 ];
 
@@ -85,16 +85,15 @@ export default function ReviewsCarousel() {
 
         {/* Judge.me-style Centered Testimonial Card (#F9F9F9, 8px radius) */}
         <ScrollReveal delay={100}>
-          <div className="mt-9 rounded-[8px] bg-[#F9F9F9] px-6 py-12 text-center sm:px-14 sm:py-16">
+          <div className="mt-9 rounded-[8px] border border-[#101010]/5 bg-[#F9F9F9] px-6 py-12 text-center shadow-[0_8px_30px_rgba(16,59,104,0.04)] sm:px-14 sm:py-16">
             <div key={index} className="animate-fade-in mx-auto max-w-[760px]">
-              {/* Oversized SVG Opening Quote Mark */}
               <svg
                 width="38"
                 height="28"
                 viewBox="0 0 38 28"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="mx-auto text-[#101010]/20"
+                className="mx-auto text-[#103B68]/20"
               >
                 <path
                   d="M15.6 0L11.2 12.8H16.4V28H0V14.4L6.8 0H15.6ZM36.8 0L32.4 12.8H37.6V28H21.2V14.4L28 0H36.8Z"
@@ -106,7 +105,6 @@ export default function ReviewsCarousel() {
                 {current.quote}
               </p>
 
-              {/* 5 Dark Stars */}
               <div className="mt-6 flex items-center justify-center gap-1 text-[#101010]">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star key={i} className="h-4 w-4 fill-current" />
@@ -126,7 +124,6 @@ export default function ReviewsCarousel() {
             </div>
           </div>
 
-          {/* Centered Prev/Next Carousel Arrows */}
           <div className="mt-6 flex items-center justify-center gap-4">
             <button
               type="button"
