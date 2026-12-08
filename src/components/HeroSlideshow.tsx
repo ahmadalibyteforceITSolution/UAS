@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { DEFAULT_SLIDES, type SlideRecord } from "@/models/Slide";
+import { DEFAULT_SLIDES, type SlideRecord } from "@/lib/defaultSlides";
 
 interface HeroSlideshowProps {
   initialSlides?: SlideRecord[];

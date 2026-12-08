@@ -24,7 +24,7 @@ import {
 import type { ProductItem } from "@/lib/seedData";
 import type { OrderRecord, OrderStatus } from "@/models/Order";
 import type { LeadRecord, LeadStatus } from "@/models/Lead";
-import type { SlideRecord } from "@/models/Slide";
+import type { SlideRecord } from "@/lib/defaultSlides";
 import { formatPrice } from "@/lib/siteConfig";
 
 const ORDER_STATUSES: OrderStatus[] = [
