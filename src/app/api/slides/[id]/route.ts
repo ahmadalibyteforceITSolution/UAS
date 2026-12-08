@@ -20,6 +20,8 @@ export async function PATCH(
 
     const update: Record<string, unknown> = {};
     if (body.image !== undefined) update.image = String(body.image).trim();
+    if (body.mobileImage !== undefined)
+      update.mobileImage = String(body.mobileImage).trim();
     if (body.heading !== undefined) update.heading = String(body.heading).trim();
     if (body.subheading !== undefined) update.subheading = String(body.subheading).trim();
     if (body.ctaLabel !== undefined) update.ctaLabel = String(body.ctaLabel).trim();

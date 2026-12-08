@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, Headset, HeartHandshake, PackageCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Headset,
+  HeartHandshake,
+  PackageCheck,
+  Truck,
+} from "lucide-react";
 import { listProducts, listSlides } from "@/lib/dataStore";
 import HeroSlideshow from "@/components/HeroSlideshow";
 import ProductCard from "@/components/ProductCard";
@@ -26,6 +32,11 @@ const WHY_CHOOSE_ITEMS = [
     icon: Headset,
     title: "Customer Support",
     description: "Help when you need it.",
+  },
+  {
+    icon: Truck,
+    title: "Fast Free Delivery",
+    description: "Reliable doorstep shipping all over India.",
   },
 ];
 
@@ -76,27 +87,27 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. MULTICOLUMN TRUST SECTION: Why Choose MyoMed™? (color-scheme-2 #FBFBFB) */}
-      <section id="why-myomed" className="bg-[#FBFBFB] pb-16 pt-6 sm:pb-24">
-        <div className="mx-auto max-w-[1100px] px-5 sm:px-8">
+      {/* 3. MULTICOLUMN TRUST SECTION: Why Choose MyoMed™? (2x2 on mobile, 4-col on desktop) */}
+      <section id="why-myomed" className="bg-[#FBFBFB] pb-14 pt-4 sm:pb-20">
+        <div className="mx-auto max-w-[1100px] px-4 sm:px-8">
           <ScrollReveal>
-            <h2 className="text-[26px] font-normal tracking-[0.02em] text-[#101010] sm:text-[34px]">
+            <h2 className="text-[24px] font-normal tracking-[0.02em] text-[#101010] sm:text-[34px]">
               Why Choose MyoMed™?
             </h2>
           </ScrollReveal>
 
-          <div className="mt-9 grid gap-4 md:grid-cols-3">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-4">
             {WHY_CHOOSE_ITEMS.map((item, idx) => (
-              <ScrollReveal key={item.title} delay={idx * 110}>
-                <div className="group flex h-full min-h-[250px] flex-col justify-between bg-[#F2F2F2] p-8 transition duration-300 hover:-translate-y-1 hover:bg-[#ECECEC]">
-                  <div className="text-[#101010] transition-transform duration-300 group-hover:scale-105">
-                    <item.icon className="h-14 w-14 stroke-[1.35]" />
+              <ScrollReveal key={item.title} delay={idx * 90}>
+                <div className="group flex h-full min-h-[155px] flex-col justify-between rounded-xl bg-[#F2F2F2] p-4 transition duration-300 hover:-translate-y-1 hover:bg-[#ECECEC] sm:min-h-[200px] sm:p-6">
+                  <div className="text-[#103B68] transition-transform duration-300 group-hover:scale-105">
+                    <item.icon className="h-9 w-9 stroke-[1.45] sm:h-11 sm:w-11" />
                   </div>
-                  <div className="mt-8">
-                    <h3 className="text-[18px] font-medium tracking-[0.02em] text-[#101010]">
+                  <div className="mt-4 sm:mt-6">
+                    <h3 className="text-[14.5px] font-semibold leading-snug tracking-[0.01em] text-[#101010] sm:text-[16.5px]">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-[14.5px] leading-[1.7] text-[#101010]/70">
+                    <p className="mt-1.5 text-[12px] leading-[1.55] text-[#101010]/70 sm:text-[13.5px]">
                       {item.description}
                     </p>
                   </div>

@@ -92,13 +92,15 @@ export default function AdminDashboardPage() {
   // Slider Form State (Create + Edit)
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [slideImage, setSlideImage] = useState("/images/hero-slide-1.jpg");
+  const [slideMobileImage, setSlideMobileImage] = useState(
+    "/images/hero-slide-1.jpg"
+  );
   const [slideHeading, setSlideHeading] = useState("");
-  const [slideSubheading, setSlideSubheading] = useState("");
-  const [slideCtaLabel, setSlideCtaLabel] = useState("Shop Now");
   const [slideCtaHref, setSlideCtaHref] = useState("/shop");
   const [slideOrder, setSlideOrder] = useState("1");
   const [slideActive, setSlideActive] = useState(true);
   const [uploadingSlideImg, setUploadingSlideImg] = useState(false);
+  const [uploadingMobileSlideImg, setUploadingMobileSlideImg] = useState(false);
 
   const checkAuth = useCallback(async () => {
     try {
@@ -318,9 +320,8 @@ export default function AdminDashboardPage() {
   const resetSlideForm = () => {
     setEditingSlideId(null);
     setSlideImage("/images/hero-slide-1.jpg");
+    setSlideMobileImage("/images/hero-slide-1.jpg");
     setSlideHeading("");
-    setSlideSubheading("");
-    setSlideCtaLabel("Shop Now");
     setSlideCtaHref("/shop");
     setSlideOrder(String(slides.length + 1));
     setSlideActive(true);
@@ -329,24 +330,25 @@ export default function AdminDashboardPage() {
   const handleStartEditSlide = (slide: SlideRecord) => {
     setEditingSlideId(slide._id);
     setSlideImage(slide.image);
-    setSlideHeading(slide.heading);
-    setSlideSubheading(slide.subheading || "");
-    setSlideCtaLabel(slide.ctaLabel || "Shop Now");
+    setSlideMobileImage(slide.mobileImage || slide.image);
+    setSlideHeading(slide.heading || "");
     setSlideCtaHref(slide.ctaHref || "/shop");
     setSlideOrder(String(slide.order || 1));
     setSlideActive(slide.active !== false);
-    setStatusMessage(`Editing slide "${slide.heading}"`);
+    setStatusMessage(`Editing slide "${slide.heading || `#${slide.order}`}"`);
   };
 
   const handleSaveSlide = async (e: React.FormEvent) => {
     e.preventDefault();
+    const label = slideHeading.trim() || `Banner #${slideOrder}`;
     const payload = {
       image: slideImage,
-      heading: slideHeading,
-      subheading: slideSubheading,
-      ctaLabel: slideCtaLabel,
-      ctaHref: slideCtaHref,
-      alt: slideHeading,
+      mobileImage: slideMobileImage || slideImage,
+      heading: label,
+      subheading: "",
+      ctaLabel: "Shop Now",
+      ctaHref: slideCtaHref || "/shop",
+      alt: label,
       order: Number(slideOrder) || 1,
       active: slideActive,
     };
@@ -1070,29 +1072,24 @@ export default function AdminDashboardPage() {
               )}
             </div>
 
-            {/* Banner Image Upload + Live Preview */}
-            <div className="space-y-2">
+            {/* Desktop Banner Image (Horizontal / Laptop) */}
+            <div className="space-y-2 rounded-xl border border-[#101010]/10 bg-[#FBFBFB] p-3.5">
               <label className="block text-xs font-semibold text-[#103B68]">
-                Slider Banner Image *
+                Desktop / Laptop Banner (Horizontal) *
               </label>
-              <div className="relative h-32 w-full overflow-hidden rounded-xl border border-[#101010]/10 bg-[#101010]">
+              <div className="relative h-28 w-full overflow-hidden rounded-lg border border-[#101010]/10 bg-[#101010]">
                 {slideImage && (
                   <img
                     src={slideImage}
-                    alt="Slide preview"
-                    className="h-full w-full object-cover opacity-80"
+                    alt="Desktop banner preview"
+                    className="h-full w-full object-cover"
                   />
                 )}
-                <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 via-black/20 to-transparent p-3">
-                  <p className="line-clamp-1 text-xs font-medium text-white">
-                    {slideHeading || "Banner preview"}
-                  </p>
-                </div>
               </div>
               <div className="flex items-center gap-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#103B68]/25 bg-[#FBFBFB] px-3.5 py-2 text-xs font-semibold text-[#103B68] hover:bg-[#eef9f9]">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#103B68]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#103B68] hover:bg-[#eef9f9]">
                   <Upload className="h-3.5 w-3.5" />
-                  {uploadingSlideImg ? "Uploading..." : "Upload Banner"}
+                  {uploadingSlideImg ? "Uploading..." : "Upload Desktop Image"}
                   <input
                     type="file"
                     accept="image/*"
@@ -1108,7 +1105,7 @@ export default function AdminDashboardPage() {
                   />
                 </label>
                 <span className="text-[11px] text-[#101010]/50">
-                  JPG, PNG, WebP (max 5MB)
+                  Recommended: 1920×650
                 </span>
               </div>
               <input
@@ -1117,62 +1114,87 @@ export default function AdminDashboardPage() {
                 value={slideImage}
                 onChange={(e) => setSlideImage(e.target.value)}
                 placeholder="/uploads/... or https://..."
-                className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-xs outline-none focus:border-[#103B68]"
+                className="w-full rounded-xl border border-[#101010]/20 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#103B68]"
+              />
+            </div>
+
+            {/* Mobile Banner Image (Vertical / Phone) */}
+            <div className="space-y-2 rounded-xl border border-[#101010]/10 bg-[#FBFBFB] p-3.5">
+              <label className="block text-xs font-semibold text-[#103B68]">
+                Mobile / Phone Banner (Vertical / Tall) *
+              </label>
+              <div className="flex items-center gap-3">
+                <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-lg border border-[#101010]/10 bg-[#101010]">
+                  {(slideMobileImage || slideImage) && (
+                    <img
+                      src={slideMobileImage || slideImage}
+                      alt="Mobile banner preview"
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="flex-1 space-y-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#103B68]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#103B68] hover:bg-[#eef9f9]">
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingMobileSlideImg
+                      ? "Uploading..."
+                      : "Upload Mobile Image"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingMobileSlideImg}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          uploadImageFile(
+                            file,
+                            setSlideMobileImage,
+                            setUploadingMobileSlideImg
+                          );
+                        }
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <p className="text-[11px] text-[#101010]/50">
+                    Tall portrait image for phones (e.g. 900×1200)
+                  </p>
+                </div>
+              </div>
+              <input
+                type="text"
+                value={slideMobileImage}
+                onChange={(e) => setSlideMobileImage(e.target.value)}
+                placeholder="/uploads/... or https://..."
+                className="w-full rounded-xl border border-[#101010]/20 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#103B68]"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#103B68]">
-                Headline *
+                Banner Label (Admin Reference Only)
               </label>
               <input
                 type="text"
-                required
                 value={slideHeading}
                 onChange={(e) => setSlideHeading(e.target.value)}
-                placeholder="e.g. Make wellness part of your everyday."
+                placeholder="e.g. Summer Sale Knee Banner"
                 className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#103B68]">
-                Subheading
+                Click Link (Where Banner Navigates)
               </label>
-              <textarea
-                rows={2}
-                value={slideSubheading}
-                onChange={(e) => setSlideSubheading(e.target.value)}
-                placeholder="Thoughtfully chosen essentials for everyday comfort..."
+              <input
+                type="text"
+                value={slideCtaHref}
+                onChange={(e) => setSlideCtaHref(e.target.value)}
+                placeholder="/shop"
                 className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
               />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#103B68]">
-                  Button Text
-                </label>
-                <input
-                  type="text"
-                  value={slideCtaLabel}
-                  onChange={(e) => setSlideCtaLabel(e.target.value)}
-                  placeholder="Shop Now"
-                  className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#103B68]">
-                  Button Link
-                </label>
-                <input
-                  type="text"
-                  value={slideCtaHref}
-                  onChange={(e) => setSlideCtaHref(e.target.value)}
-                  placeholder="/shop"
-                  className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
-                />
-              </div>
             </div>
 
             <div className="grid grid-cols-2 items-center gap-3">
@@ -1201,7 +1223,7 @@ export default function AdminDashboardPage() {
 
             <button
               type="submit"
-              disabled={uploadingSlideImg}
+              disabled={uploadingSlideImg || uploadingMobileSlideImg}
               className="w-full rounded-[16px] bg-[#101010] py-3 text-sm font-medium text-white transition hover:bg-[#103B68] disabled:opacity-60"
             >
               {editingSlideId ? "Update Slide" : "Add Slide"}

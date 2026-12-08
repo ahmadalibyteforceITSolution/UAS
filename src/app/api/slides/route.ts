@@ -28,17 +28,20 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const image = String(body.image || "").trim();
-    const heading = String(body.heading || "").trim();
+    const mobileImage = String(body.mobileImage || "").trim();
+    const heading = String(body.heading || "Hero Banner").trim();
 
-    if (!image || !heading) {
+    if (!image && !mobileImage) {
       return NextResponse.json(
-        { error: "Slide image and heading are required." },
+        { error: "Please upload at least a desktop or mobile banner image." },
         { status: 400 }
       );
     }
 
+    const desktopImg = image || mobileImage;
     const result = await createSlide({
-      image,
+      image: desktopImg,
+      mobileImage: mobileImage || desktopImg,
       heading,
       subheading: String(body.subheading || "").trim(),
       ctaLabel: String(body.ctaLabel || "Shop Now").trim(),
