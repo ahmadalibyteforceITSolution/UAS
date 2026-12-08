@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Check,
+  Code2,
+  Copy,
   Database,
   DollarSign,
+  Download,
   Eye,
   EyeOff,
   Image as ImageIcon,
@@ -16,6 +20,7 @@ import {
   PhoneCall,
   Plus,
   RefreshCw,
+  Search,
   ShoppingCart,
   Trash2,
   Upload,
@@ -65,9 +70,19 @@ export default function AdminDashboardPage() {
   const [authError, setAuthError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [tab, setTab] = useState<"leads" | "orders" | "products" | "slider">(
-    "leads"
-  );
+  const [tab, setTab] = useState<
+    "leads" | "orders" | "products" | "slider" | "tracking"
+  >("orders");
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState<
+    OrderStatus | "All"
+  >("All");
+  const [metaPixelId, setMetaPixelId] = useState("");
+  const [metaPixelEnabled, setMetaPixelEnabled] = useState(false);
+  const [googleAnalyticsId, setGoogleAnalyticsId] = useState("");
+  const [whatsappNumber, setWhatsappNumber] = useState("+91 98765 43210");
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [copiedPixel, setCopiedPixel] = useState(false);
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [leads, setLeads] = useState<LeadRecord[]>([]);
@@ -113,20 +128,32 @@ export default function AdminDashboardPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [prodRes, ordRes, leadRes, slideRes] = await Promise.all([
-        fetch("/api/products"),
-        fetch("/api/orders"),
-        fetch("/api/leads"),
-        fetch("/api/slides"),
-      ]);
+      const [prodRes, ordRes, leadRes, slideRes, settingsRes] = await Promise.all(
+        [
+          fetch("/api/products"),
+          fetch("/api/orders"),
+          fetch("/api/leads"),
+          fetch("/api/slides"),
+          fetch("/api/settings"),
+        ]
+      );
       const prodData = await prodRes.json();
       const ordData = await ordRes.json();
       const leadData = await leadRes.json();
       const slideData = await slideRes.json();
+      const settingsData = await settingsRes.json().catch(() => ({}));
       setProducts(prodData.products || []);
       setOrders(ordData.orders || []);
       setLeads(leadData.leads || []);
       setSlides(slideData.slides || []);
+      if (settingsData.settings) {
+        setMetaPixelId(settingsData.settings.metaPixelId || "");
+        setMetaPixelEnabled(Boolean(settingsData.settings.metaPixelEnabled));
+        setGoogleAnalyticsId(settingsData.settings.googleAnalyticsId || "");
+        setWhatsappNumber(
+          settingsData.settings.whatsappNumber || "+91 98765 43210"
+        );
+      }
       setSource(prodData.source || "demo");
     } finally {
       setLoading(false);
@@ -402,6 +429,111 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          metaPixelId: metaPixelId.trim(),
+          metaPixelEnabled,
+          googleAnalyticsId: googleAnalyticsId.trim(),
+          whatsappNumber: whatsappNumber.trim(),
+        }),
+      });
+      if (res.ok) {
+        setStatusMessage(
+          metaPixelEnabled && metaPixelId.trim()
+            ? `Meta Pixel (${metaPixelId.trim()}) saved & active across the store!`
+            : "Tracking & store settings saved."
+        );
+      } else {
+        setStatusMessage("Could not save tracking settings.");
+      }
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const pixelSnippet = `<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '${metaPixelId.trim() || "YOUR_PIXEL_ID"}');
+fbq('track', 'PageView');
+</script>
+<!-- End Meta Pixel Code -->`;
+
+  const handleCopyPixelSnippet = async () => {
+    try {
+      await navigator.clipboard.writeText(pixelSnippet);
+      setCopiedPixel(true);
+      setTimeout(() => setCopiedPixel(false), 2000);
+    } catch {
+      setStatusMessage("Could not copy snippet automatically.");
+    }
+  };
+
+  const filteredOrders = orders.filter((order) => {
+    const matchesStatus =
+      orderStatusFilter === "All" || order.status === orderStatusFilter;
+    const q = orderSearch.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      order.orderNumber.toLowerCase().includes(q) ||
+      order.customerName.toLowerCase().includes(q) ||
+      order.phone.toLowerCase().includes(q) ||
+      order.city.toLowerCase().includes(q);
+    return matchesStatus && matchesQuery;
+  });
+
+  const handleExportOrdersCsv = () => {
+    const header = [
+      "Order ID",
+      "Customer",
+      "Phone",
+      "City",
+      "Address",
+      "Items",
+      "Total",
+      "Payment",
+      "Status",
+      "Date",
+    ];
+    const rows = filteredOrders.map((o) => [
+      o.orderNumber,
+      o.customerName,
+      o.phone,
+      o.city,
+      o.address,
+      o.items.map((i) => `${i.name} x${i.quantity}`).join(" | "),
+      String(o.total),
+      o.paymentMethod,
+      o.status,
+      new Date(o.createdAt).toLocaleString(),
+    ]);
+    const csv = [header, ...rows]
+      .map((r) =>
+        r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+      )
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `myomed-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const totalRevenue = orders
     .filter((o) => o.status !== "Cancelled")
     .reduce((sum, o) => sum + o.total, 0);
@@ -632,6 +764,22 @@ export default function AdminDashboardPage() {
           <ImageIcon className="h-4 w-4" />
           Hero Slider ({slides.length})
         </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("tracking")}
+          className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition ${
+            tab === "tracking"
+              ? "bg-[#103B68] text-white"
+              : "bg-[#F2F2F2] text-[#101010] hover:bg-[#E5E5E5]"
+          }`}
+        >
+          <Code2 className="h-4 w-4" />
+          Meta Pixel &amp; Tracking
+          {metaPixelEnabled && metaPixelId.trim() && (
+            <span className="h-2 w-2 rounded-full bg-[#16A6A5]" />
+          )}
+        </button>
       </div>
 
       {loading ? (
@@ -743,74 +891,156 @@ export default function AdminDashboardPage() {
           </table>
         </div>
       ) : tab === "orders" ? (
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-[#101010]/10 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#101010]/10 bg-[#FBFBFB] text-xs uppercase text-[#101010]/60">
-              <tr>
-                <th className="px-5 py-3.5">Order ID</th>
-                <th className="px-5 py-3.5">Customer</th>
-                <th className="px-5 py-3.5">City</th>
-                <th className="px-5 py-3.5">Items</th>
-                <th className="px-5 py-3.5">Total</th>
-                <th className="px-5 py-3.5">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#101010]/10">
-              {orders.map((order) => (
-                <tr key={order._id} className="hover:bg-[#FBFBFB]">
-                  <td className="px-5 py-4 font-bold text-[#103B68]">
-                    {order.orderNumber}
-                  </td>
-                  <td className="px-5 py-4">
-                    <p className="font-semibold text-[#101010]">
-                      {order.customerName}
-                    </p>
-                    <p className="text-xs text-[#101010]/60">{order.phone}</p>
-                  </td>
-                  <td className="px-5 py-4 text-[#101010]/80">{order.city}</td>
-                  <td className="px-5 py-4 text-xs text-[#101010]/70">
-                    {order.items
-                      .map((i) => `${i.name} (×${i.quantity})`)
-                      .join(", ")}
-                  </td>
-                  <td className="px-5 py-4 font-bold text-[#101010]">
-                    {formatPrice(order.total)}
-                    <span className="block text-[11px] font-normal text-[#101010]/50">
-                      {order.paymentMethod}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <select
-                      value={order.status}
-                      onChange={(e) =>
-                        handleUpdateOrderStatus(
-                          order._id,
-                          e.target.value as OrderStatus
-                        )
-                      }
-                      className="rounded-lg border border-[#101010]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#101010] outline-none focus:border-[#103B68]"
-                    >
-                      {ORDER_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-              {orders.length === 0 && (
+        <div className="mt-6 space-y-4">
+          {/* Orders Toolbar: Search, Status Filter, CSV Export */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#101010]/10 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#101010]/45" />
+              <input
+                type="text"
+                value={orderSearch}
+                onChange={(e) => setOrderSearch(e.target.value)}
+                placeholder="Search by Order ID, customer name, phone, or city..."
+                className="w-full rounded-xl border border-[#101010]/15 bg-[#FBFBFB] py-2 pl-10 pr-4 text-sm outline-none focus:border-[#103B68] focus:bg-white"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={orderStatusFilter}
+                onChange={(e) =>
+                  setOrderStatusFilter(e.target.value as OrderStatus | "All")
+                }
+                className="rounded-xl border border-[#101010]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#103B68] outline-none focus:border-[#103B68]"
+              >
+                <option value="All">All Statuses ({orders.length})</option>
+                {ORDER_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {st} ({orders.filter((o) => o.status === st).length})
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={handleExportOrdersCsv}
+                disabled={filteredOrders.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#103B68] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0b2a4b] disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-[#101010]/10 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[#101010]/10 bg-[#FBFBFB] text-xs uppercase text-[#101010]/60">
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-5 py-10 text-center text-[#101010]/55"
-                  >
-                    No orders yet. Place a test order from Checkout!
-                  </td>
+                  <th className="px-5 py-3.5">Order ID</th>
+                  <th className="px-5 py-3.5">Customer &amp; Address</th>
+                  <th className="px-5 py-3.5">Items</th>
+                  <th className="px-5 py-3.5">Total</th>
+                  <th className="px-5 py-3.5">Contact</th>
+                  <th className="px-5 py-3.5">Status</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[#101010]/10">
+                {filteredOrders.map((order) => {
+                  const cleanDigits = order.phone.replace(/\D/g, "");
+                  const waText = encodeURIComponent(
+                    `Hello ${order.customerName}, thank you for ordering from MyoMed™! Your order ${order.orderNumber} (${formatPrice(order.total)}) is currently ${order.status}.`
+                  );
+                  return (
+                    <tr key={order._id} className="hover:bg-[#FBFBFB]">
+                      <td className="px-5 py-4 align-top">
+                        <p className="font-bold text-[#103B68]">
+                          {order.orderNumber}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#101010]/50">
+                          {new Date(order.createdAt).toLocaleDateString()}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4 align-top">
+                        <p className="font-semibold text-[#101010]">
+                          {order.customerName}
+                        </p>
+                        <p className="text-xs font-medium text-[#103B68]">
+                          {order.phone}
+                        </p>
+                        <p className="mt-0.5 max-w-[230px] text-[11.5px] leading-snug text-[#101010]/60">
+                          {order.address}, {order.city}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4 align-top text-xs text-[#101010]/75">
+                        {order.items.map((i, idx) => (
+                          <p key={idx}>
+                            {i.name}{" "}
+                            <span className="font-semibold text-[#103B68]">
+                              ×{i.quantity}
+                            </span>
+                          </p>
+                        ))}
+                      </td>
+                      <td className="px-5 py-4 align-top font-bold text-[#101010]">
+                        {formatPrice(order.total)}
+                        <span className="block text-[11px] font-normal text-[#101010]/50">
+                          {order.paymentMethod}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 align-top">
+                        <div className="flex items-center gap-1.5">
+                          <a
+                            href={`tel:${order.phone}`}
+                            title="Call customer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF6FB] text-[#103B68] transition hover:bg-[#103B68] hover:text-white"
+                          >
+                            <Phone className="h-3.5 w-3.5" />
+                          </a>
+                          <a
+                            href={`https://wa.me/${cleanDigits}?text=${waText}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="WhatsApp order update"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 align-top">
+                        <select
+                          value={order.status}
+                          onChange={(e) =>
+                            handleUpdateOrderStatus(
+                              order._id,
+                              e.target.value as OrderStatus
+                            )
+                          }
+                          className="rounded-lg border border-[#101010]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#101010] outline-none focus:border-[#103B68]"
+                        >
+                          {ORDER_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filteredOrders.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="px-5 py-10 text-center text-[#101010]/55"
+                    >
+                      No orders match your filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : tab === "products" ? (
         <div className="mt-6 grid gap-8 lg:grid-cols-12">
@@ -1043,7 +1273,7 @@ export default function AdminDashboardPage() {
             ))}
           </div>
         </div>
-      ) : (
+      ) : tab === "slider" ? (
         <div className="mt-6 grid gap-8 lg:grid-cols-12">
           {/* Add / Edit Hero Slide Form */}
           <form
@@ -1332,6 +1562,136 @@ export default function AdminDashboardPage() {
                 left!
               </div>
             )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-8 lg:grid-cols-12">
+          {/* Meta Pixel & Tracking Form */}
+          <form
+            onSubmit={handleSaveSettings}
+            className="space-y-5 rounded-2xl border border-[#101010]/10 bg-white p-6 lg:col-span-6"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#103B68]">
+                  <Code2 className="h-4 w-4 text-[#16A6A5]" />
+                  Facebook Meta Pixel &amp; Analytics
+                </h2>
+                <p className="mt-1 text-xs text-[#101010]/60">
+                  Paste your Meta Pixel ID below — it automatically fires
+                  PageView across every page of your store.
+                </p>
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                  metaPixelEnabled && metaPixelId.trim()
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {metaPixelEnabled && metaPixelId.trim() ? "Active" : "Inactive"}
+              </span>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#103B68]">
+                Facebook Meta Pixel ID
+              </label>
+              <input
+                type="text"
+                value={metaPixelId}
+                onChange={(e) => setMetaPixelId(e.target.value)}
+                placeholder="e.g. 1234567890123456"
+                className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-[#103B68]"
+              />
+            </div>
+
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#103B68]/15 bg-[#EEF6FB]/70 px-4 py-3">
+              <div>
+                <p className="text-xs font-bold text-[#103B68]">
+                  Enable Meta Pixel Tracking
+                </p>
+                <p className="text-[11px] text-[#101010]/60">
+                  Automatically inject fbevents.js &amp; track PageView events
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={metaPixelEnabled}
+                onChange={(e) => setMetaPixelEnabled(e.target.checked)}
+                className="h-4 w-4 accent-[#103B68]"
+              />
+            </label>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#103B68]">
+                Google Analytics 4 ID (Optional)
+              </label>
+              <input
+                type="text"
+                value={googleAnalyticsId}
+                onChange={(e) => setGoogleAnalyticsId(e.target.value)}
+                placeholder="e.g. G-XXXXXXXXXX"
+                className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-[#103B68]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#103B68]">
+                Support WhatsApp Number
+              </label>
+              <input
+                type="text"
+                value={whatsappNumber}
+                onChange={(e) => setWhatsappNumber(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2.5 text-sm outline-none focus:border-[#103B68]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="w-full rounded-[14px] bg-[#103B68] py-3 text-sm font-semibold text-white transition hover:bg-[#0b2a4b] disabled:opacity-60"
+            >
+              {savingSettings ? "Saving..." : "Save Tracking Settings"}
+            </button>
+          </form>
+
+          {/* Ready-to-Copy Pixel Snippet Preview */}
+          <div className="space-y-4 rounded-2xl border border-[#101010]/10 bg-white p-6 lg:col-span-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-[#103B68]">
+                  Generated Meta Pixel Code
+                </h3>
+                <p className="text-xs text-[#101010]/60">
+                  Preview or copy the exact Meta Pixel script injected on your
+                  storefront.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyPixelSnippet}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#103B68]/20 bg-[#EEF6FB] px-3.5 py-1.5 text-xs font-semibold text-[#103B68] transition hover:bg-[#103B68] hover:text-white"
+              >
+                {copiedPixel ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Code
+                  </>
+                )}
+              </button>
+            </div>
+
+            <pre className="max-h-[320px] overflow-x-auto rounded-xl bg-[#0F223A] p-4 text-[11.5px] leading-relaxed text-[#8AD6BD]">
+              <code>{pixelSnippet}</code>
+            </pre>
           </div>
         </div>
       )}

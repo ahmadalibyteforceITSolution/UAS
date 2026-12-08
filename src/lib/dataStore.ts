@@ -12,6 +12,11 @@ import {
   DEFAULT_SLIDES,
   type SlideRecord,
 } from "@/models/Slide";
+import {
+  StoreSettingsModel,
+  DEFAULT_STORE_SETTINGS,
+  type StoreSettingsRecord,
+} from "@/models/StoreSettings";
 import { SEED_PRODUCTS, type ProductItem } from "@/lib/seedData";
 
 // Global in-memory fallback store when MONGODB_URI is not configured yet.
@@ -24,6 +29,15 @@ declare global {
   var demoLeadsStore: LeadRecord[] | undefined;
   // eslint-disable-next-line no-var
   var demoSlidesStore: SlideRecord[] | undefined;
+  // eslint-disable-next-line no-var
+  var demoSettingsStore: StoreSettingsRecord | undefined;
+}
+
+function getDemoSettings(): StoreSettingsRecord {
+  if (!global.demoSettingsStore) {
+    global.demoSettingsStore = { ...DEFAULT_STORE_SETTINGS };
+  }
+  return global.demoSettingsStore;
 }
 
 function getDemoSlides(): SlideRecord[] {
@@ -45,54 +59,54 @@ function getDemoOrders(): OrderRecord[] {
     global.demoOrdersStore = [
       {
         _id: "ord-demo-1001",
-        orderNumber: "VM-2026-1001",
-        customerName: "Tariq Mahmood",
-        phone: "03001234567",
-        email: "tariq@example.com",
-        city: "Lahore",
-        address: "House 14-B, Gulberg III, Lahore",
+        orderNumber: "MM-2026-1001",
+        customerName: "Rajesh Sharma",
+        phone: "+91 98201 44512",
+        email: "rajesh@example.com",
+        city: "Mumbai",
+        address: "Flat 402, Palm Grove Residency, Andheri West, Mumbai",
         paymentMethod: "COD",
         status: "Dispatched",
         items: [
           {
             productId: "prod-knee-pro",
-            slug: "thermaknee-pro-heated-knee-massager",
-            name: "ThermaKnee Pro — Heated Red Light Knee Massager",
+            slug: "nmes-knee-massager-myomed",
+            name: "NMES KNEE MASSAGER – MYOMED™",
             image: "/images/knee-massager.svg",
-            price: 8999,
+            price: 2499,
             quantity: 1,
           },
         ],
-        subtotal: 8999,
+        subtotal: 2499,
         shippingFee: 0,
         discount: 0,
-        total: 8999,
+        total: 2499,
         createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
       },
       {
         _id: "ord-demo-1002",
-        orderNumber: "VM-2026-1002",
-        customerName: "Sana Khalid",
-        phone: "03219876543",
-        email: "sana@example.com",
-        city: "Islamabad",
-        address: "Street 22, F-10/3, Islamabad",
+        orderNumber: "MM-2026-1002",
+        customerName: "Neha Kulkarni",
+        phone: "+91 98765 22310",
+        email: "neha@example.com",
+        city: "Pune",
+        address: "B-12, Green Park Society, Baner Road, Pune",
         paymentMethod: "COD",
         status: "Pending",
         items: [
           {
             productId: "prod-eye-zen",
-            slug: "oculazen-smart-heated-eye-massager",
-            name: "OculaZen Smart Heated Eye Massager",
+            slug: "eye-massager",
+            name: "Eye Massager",
             image: "/images/eye-massager.svg",
-            price: 6499,
+            price: 2799,
             quantity: 1,
           },
         ],
-        subtotal: 6499,
+        subtotal: 2799,
         shippingFee: 0,
         discount: 0,
-        total: 6499,
+        total: 2799,
         createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
       },
     ];
@@ -643,4 +657,79 @@ export async function deleteSlideById(id: string): Promise<boolean> {
   if (idx === -1) return false;
   store.splice(idx, 1);
   return true;
+}
+
+// ---------- STORE SETTINGS (META PIXEL & TRACKING) ----------
+function serializeSettings(doc: Record<string, unknown>): StoreSettingsRecord {
+  return {
+    metaPixelId: String(doc.metaPixelId ?? ""),
+    metaPixelEnabled: Boolean(doc.metaPixelEnabled),
+    googleAnalyticsId: String(doc.googleAnalyticsId ?? ""),
+    whatsappNumber: String(
+      doc.whatsappNumber ?? DEFAULT_STORE_SETTINGS.whatsappNumber
+    ),
+    updatedAt: doc.updatedAt
+      ? new Date(String(doc.updatedAt)).toISOString()
+      : new Date().toISOString(),
+  };
+}
+
+export async function getStoreSettings(): Promise<{
+  settings: StoreSettingsRecord;
+  source: "mongodb" | "demo";
+}> {
+  const db = await connectToDatabase();
+  if (db) {
+    const doc = await StoreSettingsModel.findOne({ key: "primary" }).lean();
+    if (!doc) {
+      return { settings: { ...DEFAULT_STORE_SETTINGS }, source: "mongodb" };
+    }
+    return {
+      settings: serializeSettings(doc as unknown as Record<string, unknown>),
+      source: "mongodb",
+    };
+  }
+
+  return { settings: { ...getDemoSettings() }, source: "demo" };
+}
+
+export async function updateStoreSettings(
+  updates: Partial<Omit<StoreSettingsRecord, "updatedAt">>
+): Promise<{ settings: StoreSettingsRecord; source: "mongodb" | "demo" }> {
+  const sanitized = {
+    ...(updates.metaPixelId !== undefined
+      ? { metaPixelId: String(updates.metaPixelId).trim() }
+      : {}),
+    ...(updates.metaPixelEnabled !== undefined
+      ? { metaPixelEnabled: Boolean(updates.metaPixelEnabled) }
+      : {}),
+    ...(updates.googleAnalyticsId !== undefined
+      ? { googleAnalyticsId: String(updates.googleAnalyticsId).trim() }
+      : {}),
+    ...(updates.whatsappNumber !== undefined
+      ? { whatsappNumber: String(updates.whatsappNumber).trim() }
+      : {}),
+  };
+
+  const db = await connectToDatabase();
+  if (db) {
+    const doc = await StoreSettingsModel.findOneAndUpdate(
+      { key: "primary" },
+      { $set: sanitized, $setOnInsert: { key: "primary" } },
+      { new: true, upsert: true }
+    ).lean();
+    return {
+      settings: serializeSettings(doc as unknown as Record<string, unknown>),
+      source: "mongodb",
+    };
+  }
+
+  const current = getDemoSettings();
+  const next: StoreSettingsRecord = {
+    ...current,
+    ...sanitized,
+    updatedAt: new Date().toISOString(),
+  };
+  global.demoSettingsStore = next;
+  return { settings: next, source: "demo" };
 }

@@ -15,7 +15,7 @@ export default async function ShopPage({
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8">
         <p className="text-xs font-bold uppercase tracking-widest text-brand-700">
-          VeloMed Collection
+          MyoMed™ Collection
         </p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">
           At-Home Wellness & Recovery Devices

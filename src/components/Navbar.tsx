@@ -2,23 +2,85 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Menu,
   Search,
   ShoppingBag,
+  ShoppingCart,
   User,
   X,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { siteConfig } from "@/lib/siteConfig";
 
+function AnkleIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M10 3v8.5c0 1.4-.7 2.7-1.9 3.4l-2.6 1.5A2.5 2.5 0 0 0 6.8 21h9.7a2.5 2.5 0 0 0 2.5-2.5c0-1.2-.8-2.2-2-2.4l-2.2-.5A2 2 0 0 1 13.3 13.6L14 3" />
+      <path d="M9.5 11.5h4.2" />
+    </svg>
+  );
+}
+
+function KneeIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M9 3l1.2 6.5a3 3 0 0 1 0 3.2L8.5 21" />
+      <path d="M15 3l-1 6.2a3.2 3.2 0 0 1 1.5 2.8 3.2 3.2 0 0 1-1.5 2.8L15.5 21" />
+      <path d="M9.5 11.5h5" />
+      <path d="M9.5 14h5" />
+    </svg>
+  );
+}
+
+const PRODUCT_DROPDOWN_ITEMS = [
+  {
+    href: "/shop",
+    label: "All Products",
+    icon: ShoppingCart,
+  },
+  {
+    href: "/product/ankle-relief-pro",
+    label: "Ankle Relief Pro",
+    icon: AnkleIcon,
+  },
+  {
+    href: "/product/eye-massager",
+    label: "Eye Massager",
+    icon: Eye,
+  },
+  {
+    href: "/product/nmes-knee-massager-myomed",
+    label: "NMES Knee Massager",
+    icon: KneeIcon,
+  },
+];
+
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop All" },
+  { href: "/shop", label: "Shop Products", hasDropdown: true },
   { href: "/#why-myomed", label: "About Us" },
   { href: "/track-order", label: "Track Order" },
   { href: "/#faq", label: "FAQ" },
@@ -30,11 +92,33 @@ export default function Navbar() {
   const { itemCount, openCart } = useCart();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileProductsOpen, setMobileProductsOpen] = useState(true);
+  const [productsMenuOpen, setProductsMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [announcementIdx, setAnnouncementIdx] = useState(0);
   const [headerVisible, setHeaderVisible] = useState(true);
   const [scrolled, setScrolled] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on route change or outside click
+  useEffect(() => {
+    setProductsMenuOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setProductsMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Auto-rotating 3-slide announcement bar (3s interval matching myomedhealth.in)
   useEffect(() => {
@@ -149,45 +233,38 @@ export default function Navbar() {
 
           {/* Left: MyoMed Brand Logo + Desktop Nav */}
           <div className="flex items-center gap-10">
-            <Link href="/" className="group flex items-center gap-2.5">
-              {/* Medical Cross + Wellness Silhouette SVG Emblem */}
-              <svg
-                width="44"
-                height="44"
-                viewBox="0 0 48 48"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="shrink-0 transition-transform duration-300 group-hover:scale-105"
-              >
-                <path
-                  d="M19 6H29V19H42V29H29V42H19V29H6V19H19V6Z"
-                  stroke="#103B68"
-                  strokeWidth="2.4"
-                  fill="#F4FBFA"
-                />
-                <circle cx="24" cy="14" r="3.2" fill="#16A6A5" />
-                <path
-                  d="M17 21.5C19.5 19.5 28.5 19.5 31 21.5M24 19V35M24 27L19.5 36M24 27L28.5 36"
-                  stroke="#103B68"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M12 31C16 36.5 32 36.5 36 28"
-                  stroke="#16A6A5"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="leading-none">
-                <span className="block text-[20px] font-bold tracking-[0.06em] text-[#103B68]">
-                  MYOMED
-                  <sup className="ml-0.5 text-[9px] font-semibold text-[#16A6A5]">
-                    ™
-                  </sup>
+            <Link href="/" className="group flex flex-col leading-none">
+              <div className="relative inline-flex items-baseline">
+                <span className="text-[28px] font-extrabold tracking-[-0.03em] text-[#103B68] transition-colors group-hover:text-[#0B2A4B] sm:text-[31px]">
+                  MyoMed
                 </span>
-                <span className="mt-0.5 block text-[8.5px] font-semibold uppercase tracking-[0.14em] text-[#16A6A5]">
+                {/* Subtle Wellness Leaf Accent matching reference logo */}
+                <svg
+                  width="16"
+                  height="14"
+                  viewBox="0 0 20 16"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="-ml-1 -mt-3 self-start text-[#16A6A5] transition-transform duration-300 group-hover:rotate-6"
+                >
+                  <path
+                    d="M3 13C4.5 7 9.5 3 17 2C15.5 8.5 11 13.5 3 13Z"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M2 14C5.5 10.5 9.5 7.5 14 5"
+                    stroke="#103B68"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <sup className="ml-0.5 text-[9px] font-bold text-[#103B68]/70">
+                  ™
+                </sup>
+              </div>
+              <div className="mt-1 flex items-center gap-1.5">
+                <span className="h-[1.5px] w-5 rounded-full bg-[#103B68]/70" />
+                <span className="text-[9.5px] font-semibold italic tracking-[0.06em] text-[#103B68]/85 sm:text-[10.5px]">
                   Massage · Relax · Recover
                 </span>
               </div>
@@ -199,8 +276,78 @@ export default function Navbar() {
                 const isActive =
                   link.href === "/"
                     ? pathname === "/"
-                    : pathname.startsWith(link.href.split("#")[0]) &&
-                      link.href !== "/";
+                    : link.hasDropdown
+                      ? pathname.startsWith("/shop") ||
+                        pathname.startsWith("/product/")
+                      : pathname.startsWith(link.href.split("#")[0]) &&
+                        link.href !== "/";
+
+                if (link.hasDropdown) {
+                  return (
+                    <div
+                      key={link.href}
+                      ref={dropdownRef}
+                      className="relative"
+                      onMouseEnter={() => setProductsMenuOpen(true)}
+                      onMouseLeave={() => setProductsMenuOpen(false)}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setProductsMenuOpen((prev) => !prev)}
+                        aria-expanded={productsMenuOpen}
+                        aria-haspopup="menu"
+                        className={`inline-flex items-center gap-1 py-2 text-[14.5px] font-medium tracking-[0.03em] text-[#103B68] transition-colors hover:text-[#16A6A5] ${
+                          isActive
+                            ? "underline decoration-[#103B68] underline-offset-4"
+                            : ""
+                        }`}
+                      >
+                        <span>{link.label}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-200 ${
+                            productsMenuOpen ? "rotate-180 text-[#16A6A5]" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {/* Floating White Dropdown Card matching reference */}
+                      {productsMenuOpen && (
+                        <div
+                          role="menu"
+                          className="animate-fade-in absolute left-0 top-full z-50 w-[238px] pt-2"
+                        >
+                          <div className="overflow-hidden rounded-2xl border border-[#103B68]/10 bg-white p-2 shadow-[0_14px_34px_rgba(16,59,104,0.14)]">
+                            {PRODUCT_DROPDOWN_ITEMS.map((item) => {
+                              const Icon = item.icon;
+                              const itemActive = pathname === item.href;
+                              return (
+                                <Link
+                                  key={item.href}
+                                  href={item.href}
+                                  role="menuitem"
+                                  onClick={() => setProductsMenuOpen(false)}
+                                  className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                                    itemActive
+                                      ? "bg-[#EEF6FB] text-[#103B68]"
+                                      : "text-[#103B68]/90 hover:bg-[#F3F8FC] hover:text-[#103B68]"
+                                  }`}
+                                >
+                                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF6FB] text-[#103B68] transition group-hover:bg-[#103B68] group-hover:text-white">
+                                    <Icon className="h-[18px] w-[18px]" />
+                                  </span>
+                                  <span className="leading-snug">
+                                    {item.label}
+                                  </span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
                 return (
                   <Link
                     key={link.href}
@@ -257,16 +404,59 @@ export default function Navbar() {
         {mobileOpen && (
           <div className="animate-fade-in border-t border-slate-100 bg-white px-5 py-5 lg:hidden">
             <div className="flex flex-col space-y-1">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-3 text-[15px] font-medium text-[#103B68] transition hover:bg-[#FBFBFB] hover:text-[#16A6A5]"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {NAV_LINKS.map((link) => {
+                if (link.hasDropdown) {
+                  return (
+                    <div key={link.href} className="rounded-xl bg-[#F8FBFD]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMobileProductsOpen((prev) => !prev)
+                        }
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-[15px] font-medium text-[#103B68] transition hover:text-[#16A6A5]"
+                      >
+                        <span>{link.label}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-200 ${
+                            mobileProductsOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                      {mobileProductsOpen && (
+                        <div className="space-y-1 px-2 pb-2.5">
+                          {PRODUCT_DROPDOWN_ITEMS.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                              <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setMobileOpen(false)}
+                                className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-[14px] font-medium text-[#103B68]/90 transition hover:bg-white hover:text-[#16A6A5]"
+                              >
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#EEF6FB] text-[#103B68]">
+                                  <Icon className="h-4 w-4" />
+                                </span>
+                                <span>{item.label}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-3 text-[15px] font-medium text-[#103B68] transition hover:bg-[#FBFBFB] hover:text-[#16A6A5]"
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
               <Link
                 href="/admin"
                 onClick={() => setMobileOpen(false)}
