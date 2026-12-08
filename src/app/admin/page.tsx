@@ -91,10 +91,8 @@ export default function AdminDashboardPage() {
 
   // Slider Form State (Create + Edit)
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
-  const [slideImage, setSlideImage] = useState("/images/hero-slide-1.jpg");
-  const [slideMobileImage, setSlideMobileImage] = useState(
-    "/images/hero-slide-1.jpg"
-  );
+  const [slideImage, setSlideImage] = useState("");
+  const [slideMobileImage, setSlideMobileImage] = useState("");
   const [slideHeading, setSlideHeading] = useState("");
   const [slideCtaHref, setSlideCtaHref] = useState("/shop");
   const [slideOrder, setSlideOrder] = useState("1");
@@ -319,8 +317,8 @@ export default function AdminDashboardPage() {
   // Slider Handlers
   const resetSlideForm = () => {
     setEditingSlideId(null);
-    setSlideImage("/images/hero-slide-1.jpg");
-    setSlideMobileImage("/images/hero-slide-1.jpg");
+    setSlideImage("");
+    setSlideMobileImage("");
     setSlideHeading("");
     setSlideCtaHref("/shop");
     setSlideOrder(String(slides.length + 1));
@@ -1077,13 +1075,17 @@ export default function AdminDashboardPage() {
               <label className="block text-xs font-semibold text-[#103B68]">
                 Desktop / Laptop Banner (Horizontal) *
               </label>
-              <div className="relative h-28 w-full overflow-hidden rounded-lg border border-[#101010]/10 bg-[#101010]">
-                {slideImage && (
+              <div className="relative flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border border-[#101010]/10 bg-[#101010]">
+                {slideImage ? (
                   <img
                     src={slideImage}
                     alt="Desktop banner preview"
                     className="h-full w-full object-cover"
                   />
+                ) : (
+                  <span className="text-xs text-white/50">
+                    No desktop image uploaded yet
+                  </span>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -1124,13 +1126,17 @@ export default function AdminDashboardPage() {
                 Mobile / Phone Banner (Vertical / Tall) *
               </label>
               <div className="flex items-center gap-3">
-                <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-lg border border-[#101010]/10 bg-[#101010]">
-                  {(slideMobileImage || slideImage) && (
+                <div className="relative flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#101010]/10 bg-[#101010] text-center">
+                  {slideMobileImage ? (
                     <img
-                      src={slideMobileImage || slideImage}
+                      src={slideMobileImage}
                       alt="Mobile banner preview"
                       className="h-full w-full object-cover"
                     />
+                  ) : (
+                    <span className="px-1 text-[10px] leading-tight text-white/50">
+                      No mobile image
+                    </span>
                   )}
                 </div>
                 <div className="flex-1 space-y-2">
@@ -1164,9 +1170,10 @@ export default function AdminDashboardPage() {
               </div>
               <input
                 type="text"
+                required
                 value={slideMobileImage}
                 onChange={(e) => setSlideMobileImage(e.target.value)}
-                placeholder="/uploads/... or https://..."
+                placeholder="Upload mobile image or paste URL..."
                 className="w-full rounded-xl border border-[#101010]/20 bg-white px-3 py-1.5 text-xs outline-none focus:border-[#103B68]"
               />
             </div>
@@ -1241,12 +1248,29 @@ export default function AdminDashboardPage() {
                     : "border-[#101010]/10"
                 }`}
               >
-                <div className="flex items-center gap-4">
-                  <img
-                    src={slide.image}
-                    alt={slide.alt || slide.heading}
-                    className="h-16 w-28 shrink-0 rounded-lg bg-[#101010] object-cover"
-                  />
+                <div className="flex items-center gap-3">
+                  {/* Desktop Thumbnail */}
+                  <div className="flex flex-col items-center gap-1">
+                    <img
+                      src={slide.image}
+                      alt={`Desktop: ${slide.alt || slide.heading}`}
+                      className="h-14 w-24 shrink-0 rounded-lg border border-[#101010]/10 bg-[#101010] object-cover"
+                    />
+                    <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#101010]/55">
+                      Desktop
+                    </span>
+                  </div>
+                  {/* Mobile Thumbnail */}
+                  <div className="flex flex-col items-center gap-1">
+                    <img
+                      src={slide.mobileImage || slide.image}
+                      alt={`Mobile: ${slide.alt || slide.heading}`}
+                      className="h-14 w-10 shrink-0 rounded-lg border border-[#101010]/10 bg-[#101010] object-cover"
+                    />
+                    <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#101010]/55">
+                      Mobile
+                    </span>
+                  </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="rounded bg-[#F2F2F2] px-1.5 py-0.5 text-[10px] font-bold text-[#103B68]">
@@ -1266,7 +1290,7 @@ export default function AdminDashboardPage() {
                       {slide.heading}
                     </p>
                     <p className="line-clamp-1 text-xs text-[#101010]/60">
-                      {slide.ctaLabel} → {slide.ctaHref}
+                      Link: {slide.ctaHref || "/shop"}
                     </p>
                   </div>
                 </div>

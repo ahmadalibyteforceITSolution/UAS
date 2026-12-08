@@ -72,47 +72,49 @@ export default function HeroSlideshow({ initialSlides }: HeroSlideshowProps) {
         })}
       </div>
 
-      {/* Centered Bottom Control Bar (< 1/3 > | ❚❚) */}
-      <div className="border-b border-[#101010]/10 bg-white">
-        <div className="mx-auto flex h-[42px] max-w-[1200px] items-center justify-center gap-3 text-[12.5px] text-[#103B68]">
-          <button
-            type="button"
-            onClick={goPrev}
-            aria-label="Previous slide"
-            className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-[#103B68]/5"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
+      {/* Centered Bottom Control Bar — only shown when 2+ slides exist */}
+      {slides.length > 1 && (
+        <div className="border-b border-[#101010]/10 bg-white">
+          <div className="mx-auto flex h-[42px] max-w-[1200px] items-center justify-center gap-3 text-[12.5px] text-[#103B68]">
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Previous slide"
+              className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-[#103B68]/5"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
 
-          <span className="min-w-[34px] text-center font-medium tracking-widest text-[#103B68]/80">
-            {safeIdx + 1}/{slides.length}
-          </span>
+            <span className="min-w-[34px] text-center font-medium tracking-widest text-[#103B68]/80">
+              {safeIdx + 1}/{slides.length}
+            </span>
 
-          <button
-            type="button"
-            onClick={goNext}
-            aria-label="Next slide"
-            className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-[#103B68]/5"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Next slide"
+              className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-[#103B68]/5"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
 
-          <span className="mx-1 h-4 w-[1px] bg-[#103B68]/20" />
+            <span className="mx-1 h-4 w-[1px] bg-[#103B68]/20" />
 
-          <button
-            type="button"
-            onClick={() => setIsPlaying((prev) => !prev)}
-            aria-label={isPlaying ? "Pause slideshow" : "Play slideshow"}
-            className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-[#103B68]/5"
-          >
-            {isPlaying ? (
-              <Pause className="h-3.5 w-3.5 fill-current" />
-            ) : (
-              <Play className="h-3.5 w-3.5 fill-current" />
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsPlaying((prev) => !prev)}
+              aria-label={isPlaying ? "Pause slideshow" : "Play slideshow"}
+              className="flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-[#103B68]/5"
+            >
+              {isPlaying ? (
+                <Pause className="h-3.5 w-3.5 fill-current" />
+              ) : (
+                <Play className="h-3.5 w-3.5 fill-current" />
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }
