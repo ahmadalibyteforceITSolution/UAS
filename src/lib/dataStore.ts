@@ -78,20 +78,22 @@ function getDemoOrders(): OrderRecord[] {
   return global.demoOrdersStore;
 }
 
-function serializeProduct(doc: Record<string, unknown>): ProductItem {
+function serializeProduct(doc: unknown): ProductItem {
+  const record = doc as Record<string, unknown>;
   return {
-    ...(doc as unknown as ProductItem),
-    _id: String(doc._id),
+    ...(record as unknown as ProductItem),
+    _id: String(record._id),
   };
 }
 
-function serializeOrder(doc: Record<string, unknown>): OrderRecord {
-  const createdAt = doc.createdAt
-    ? new Date(doc.createdAt as string | Date).toISOString()
+function serializeOrder(doc: unknown): OrderRecord {
+  const record = doc as Record<string, unknown>;
+  const createdAt = record.createdAt
+    ? new Date(record.createdAt as string | Date).toISOString()
     : new Date().toISOString();
   return {
-    ...(doc as unknown as OrderRecord),
-    _id: String(doc._id),
+    ...(record as unknown as OrderRecord),
+    _id: String(record._id),
     createdAt,
   };
 }
