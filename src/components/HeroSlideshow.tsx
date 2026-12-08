@@ -3,70 +3,36 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { DEFAULT_SLIDES, type SlideRecord } from "@/models/Slide";
 
-interface HeroSlide {
-  id: number;
-  image: string;
-  heading: string;
-  subheading: string;
-  ctaLabel: string;
-  ctaHref: string;
-  alt: string;
+interface HeroSlideshowProps {
+  initialSlides?: SlideRecord[];
 }
 
-const SLIDES: HeroSlide[] = [
-  {
-    id: 1,
-    image: "/images/hero-slide-1.jpg",
-    heading: "Make wellness part of your everyday.",
-    subheading:
-      "Thoughtfully chosen essentials for everyday comfort, care and recovery.",
-    ctaLabel: "Browse Collection",
-    ctaHref: "/shop",
-    alt: "Clinical knee joint wellness X-ray visual",
-  },
-  {
-    id: 2,
-    image: "/images/hero-slide-2.jpg",
-    heading: "Your comfort deserves attention.",
-    subheading:
-      "Discover convenient wellness essentials designed to make your everyday self-care routine a little easier.",
-    ctaLabel: "Shop Now",
-    ctaHref: "/shop?category=Foot+%26+Ankle",
-    alt: "Anatomical ankle joint comfort highlight",
-  },
-  {
-    id: 3,
-    image: "/images/hero-slide-3.jpg",
-    heading: "Small steps towards everyday wellness.",
-    subheading:
-      "Explore practical products designed to complement your personal comfort and relaxation routine.",
-    ctaLabel: "Discover More",
-    ctaHref: "/shop",
-    alt: "Cervical spine and neck relaxation visual",
-  },
-];
-
-export default function HeroSlideshow() {
+export default function HeroSlideshow({ initialSlides }: HeroSlideshowProps) {
+  const slides =
+    initialSlides && initialSlides.length > 0 ? initialSlides : DEFAULT_SLIDES;
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
 
+  const safeIdx = activeIdx % slides.length;
+
   const goNext = useCallback(() => {
-    setActiveIdx((prev) => (prev + 1) % SLIDES.length);
-  }, []);
+    setActiveIdx((prev) => (prev + 1) % slides.length);
+  }, [slides.length]);
 
   const goPrev = useCallback(() => {
-    setActiveIdx((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-  }, []);
+    setActiveIdx((prev) => (prev - 1 + slides.length) % slides.length);
+  }, [slides.length]);
 
   // Auto-rotate every 4.5 seconds (smooth pace matching Dawn slideshow)
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || slides.length <= 1) return;
     const timer = setInterval(goNext, 4500);
     return () => clearInterval(timer);
-  }, [isPlaying, goNext]);
+  }, [isPlaying, goNext, slides.length]);
 
-  const current = SLIDES[activeIdx];
+  const current = slides[safeIdx];
 
   return (
     <section
@@ -75,11 +41,11 @@ export default function HeroSlideshow() {
     >
       {/* Main 560px Hero Banner */}
       <div className="relative h-[480px] w-full overflow-hidden sm:h-[540px] lg:h-[580px]">
-        {SLIDES.map((slide, idx) => {
-          const isActive = idx === activeIdx;
+        {slides.map((slide, idx) => {
+          const isActive = idx === safeIdx;
           return (
             <div
-              key={slide.id}
+              key={slide._id}
               aria-hidden={!isActive}
               className={`absolute inset-0 transition-opacity duration-700 ease-out ${
                 isActive ? "z-10 opacity-100" : "z-0 opacity-0 pointer-events-none"
@@ -101,7 +67,7 @@ export default function HeroSlideshow() {
 
         {/* Left-Aligned Animated Copy & White Pill CTA */}
         <div className="relative z-20 mx-auto flex h-full max-w-[1100px] items-center px-5 sm:px-8">
-          <div key={current.id} className="max-w-[600px] text-white">
+          <div key={current._id} className="max-w-[600px] text-white">
             <h1 className="animate-fade-up text-[34px] font-normal leading-[1.18] tracking-[0.02em] text-white sm:text-[46px] lg:text-[52px]">
               {current.heading}
             </h1>
@@ -139,7 +105,7 @@ export default function HeroSlideshow() {
           </button>
 
           <span className="min-w-[34px] text-center font-medium tracking-widest text-[#103B68]/80">
-            {activeIdx + 1}/{SLIDES.length}
+            {safeIdx + 1}/{slides.length}
           </span>
 
           <button

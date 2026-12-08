@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -34,6 +34,7 @@ export default function CheckoutPage() {
   const [step, setStep] = useState<1 | 2>(capturedPhone ? 2 : 1);
   const [phone, setPhone] = useState(capturedPhone);
   const [savingLead, setSavingLead] = useState(false);
+  const lastAutoSavedRef = useRef("");
 
   const [customerName, setCustomerName] = useState("");
   const [email, setEmail] = useState("");
@@ -58,6 +59,45 @@ export default function CheckoutPage() {
       setStep(2);
     }
   }, [capturedPhone, phone]);
+
+  // Auto-save phone lead as soon as 10+ digits are entered on Checkout Step 1
+  useEffect(() => {
+    if (step !== 1 || items.length === 0) return;
+    const cleaned = phone.trim();
+    const digits = cleaned.replace(/\D/g, "");
+    if (digits.length < 10 || digits === lastAutoSavedRef.current) return;
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/leads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone: cleaned,
+            items: items.map((i) => ({
+              productId: i.productId,
+              slug: i.slug,
+              name: i.name,
+              image: i.image,
+              price: i.price,
+              quantity: i.quantity,
+            })),
+            subtotal,
+            source: "Checkout Step 1 Auto-Capture",
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          lastAutoSavedRef.current = digits;
+          setCapturedLead(cleaned, data.lead?._id ?? null);
+        }
+      } catch {
+        // Silent background capture
+      }
+    }, 700);
+
+    return () => clearTimeout(timer);
+  }, [phone, step, items, subtotal, setCapturedLead]);
 
   // Step 1 Handler: Save phone number to Admin immediately before shipping screen
   const handleStep1Next = async (e: React.FormEvent) => {

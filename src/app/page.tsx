@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Headset, HeartHandshake, PackageCheck } from "lucide-react";
-import { listProducts } from "@/lib/dataStore";
+import { listProducts, listSlides } from "@/lib/dataStore";
 import HeroSlideshow from "@/components/HeroSlideshow";
 import ProductCard from "@/components/ProductCard";
 import ReviewsCarousel from "@/components/ReviewsCarousel";
@@ -30,13 +30,16 @@ const WHY_CHOOSE_ITEMS = [
 ];
 
 export default async function HomePage() {
-  const { products } = await listProducts();
+  const [{ products }, { slides }] = await Promise.all([
+    listProducts(),
+    listSlides(true),
+  ]);
   const featuredProducts = products.slice(0, 3);
 
   return (
     <div className="overflow-x-hidden bg-white">
       {/* 1. HERO SLIDESHOW (color-scheme-3 dark surface + bottom control bar) */}
-      <HeroSlideshow />
+      <HeroSlideshow initialSlides={slides} />
 
       {/* 2. FEATURED COLLECTION (color-scheme-2 #FBFBFB) */}
       <section className="bg-[#FBFBFB] py-14 sm:py-20">

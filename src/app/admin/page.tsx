@@ -4,18 +4,27 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Database,
   DollarSign,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  Lock,
+  LogOut,
   MessageCircle,
   Package,
+  Pencil,
   Phone,
   PhoneCall,
   Plus,
   RefreshCw,
   ShoppingCart,
   Trash2,
+  Upload,
+  X,
 } from "lucide-react";
 import type { ProductItem } from "@/lib/seedData";
 import type { OrderRecord, OrderStatus } from "@/models/Order";
 import type { LeadRecord, LeadStatus } from "@/models/Lead";
+import type { SlideRecord } from "@/models/Slide";
 import { formatPrice } from "@/lib/siteConfig";
 
 const ORDER_STATUSES: OrderStatus[] = [
@@ -50,15 +59,25 @@ const IMAGE_PRESETS = [
 ];
 
 export default function AdminDashboardPage() {
-  const [tab, setTab] = useState<"leads" | "orders" | "products">("leads");
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [passcodeInput, setPasscodeInput] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  const [tab, setTab] = useState<"leads" | "orders" | "products" | "slider">(
+    "leads"
+  );
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [leads, setLeads] = useState<LeadRecord[]>([]);
+  const [slides, setSlides] = useState<SlideRecord[]>([]);
   const [source, setSource] = useState<"mongodb" | "demo">("demo");
   const [loading, setLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState("");
 
-  // New Product Form State
+  // Product Form State (Create + Edit)
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [category, setCategory] =
@@ -68,21 +87,46 @@ export default function AdminDashboardPage() {
   const [badge, setBadge] = useState("Sale");
   const [image, setImage] = useState("/images/knee-massager.svg");
   const [shortDescription, setShortDescription] = useState("");
+  const [uploadingProductImg, setUploadingProductImg] = useState(false);
+
+  // Slider Form State (Create + Edit)
+  const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
+  const [slideImage, setSlideImage] = useState("/images/hero-slide-1.jpg");
+  const [slideHeading, setSlideHeading] = useState("");
+  const [slideSubheading, setSlideSubheading] = useState("");
+  const [slideCtaLabel, setSlideCtaLabel] = useState("Shop Now");
+  const [slideCtaHref, setSlideCtaHref] = useState("/shop");
+  const [slideOrder, setSlideOrder] = useState("1");
+  const [slideActive, setSlideActive] = useState(true);
+  const [uploadingSlideImg, setUploadingSlideImg] = useState(false);
+
+  const checkAuth = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/auth");
+      const data = await res.json();
+      setAuthenticated(Boolean(data.authenticated));
+    } finally {
+      setAuthChecked(true);
+    }
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [prodRes, ordRes, leadRes] = await Promise.all([
+      const [prodRes, ordRes, leadRes, slideRes] = await Promise.all([
         fetch("/api/products"),
         fetch("/api/orders"),
         fetch("/api/leads"),
+        fetch("/api/slides"),
       ]);
       const prodData = await prodRes.json();
       const ordData = await ordRes.json();
       const leadData = await leadRes.json();
+      const slideData = await slideRes.json();
       setProducts(prodData.products || []);
       setOrders(ordData.orders || []);
       setLeads(leadData.leads || []);
+      setSlides(slideData.slides || []);
       setSource(prodData.source || "demo");
     } finally {
       setLoading(false);
@@ -90,8 +134,71 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    checkAuth();
+  }, [checkAuth]);
+
+  useEffect(() => {
+    if (authenticated) {
+      loadData();
+    }
+  }, [authenticated, loadData]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    setLoggingIn(true);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode: passcodeInput }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data.error || "Invalid passcode.");
+        return;
+      }
+      setPasscodeInput("");
+      setAuthenticated(true);
+    } catch {
+      setAuthError("Network error. Please try again.");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/admin/auth", { method: "DELETE" });
+    setAuthenticated(false);
+  };
+
+  const uploadImageFile = async (
+    file: File,
+    onSuccess: (url: string) => void,
+    setBusy: (busy: boolean) => void
+  ) => {
+    setBusy(true);
+    setStatusMessage("");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMessage(data.error || "Image upload failed.");
+        return;
+      }
+      onSuccess(data.url);
+      setStatusMessage("Image uploaded successfully!");
+    } catch {
+      setStatusMessage("Network error while uploading image.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleSeed = async () => {
     setStatusMessage("Seeding catalog...");
@@ -129,38 +236,169 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
+  const resetProductForm = () => {
+    setEditingProductId(null);
+    setName("");
+    setSubtitle("");
+    setCategory("Knee & Joint");
+    setPrice("2499");
+    setCompareAtPrice("4999");
+    setBadge("Sale");
+    setImage("/images/knee-massager.svg");
+    setShortDescription("");
+  };
+
+  const handleStartEditProduct = (prod: ProductItem) => {
+    setEditingProductId(prod._id);
+    setName(prod.name);
+    setSubtitle(prod.subtitle || "");
+    setCategory(
+      (CATEGORIES.includes(prod.category as (typeof CATEGORIES)[number])
+        ? prod.category
+        : "Knee & Joint") as (typeof CATEGORIES)[number]
+    );
+    setPrice(String(prod.price));
+    setCompareAtPrice(String(prod.compareAtPrice || prod.price));
+    setBadge(prod.badge || "");
+    setImage(prod.image || "/images/knee-massager.svg");
+    setShortDescription(prod.shortDescription || "");
+    setStatusMessage(`Editing "${prod.name}"`);
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name,
-        subtitle,
-        category,
-        price: Number(price),
-        compareAtPrice: Number(compareAtPrice),
-        badge,
-        image,
-        shortDescription,
-        featured: true,
-      }),
-    });
+    const payload = {
+      name,
+      subtitle,
+      category,
+      price: Number(price),
+      compareAtPrice: Number(compareAtPrice),
+      badge,
+      image,
+      shortDescription,
+      featured: true,
+    };
+
+    const res = editingProductId
+      ? await fetch(`/api/products/${editingProductId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        })
+      : await fetch("/api/products", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
 
     if (res.ok) {
-      setName("");
-      setSubtitle("");
-      setShortDescription("");
-      setStatusMessage("Product added to catalog!");
+      resetProductForm();
+      setStatusMessage(
+        editingProductId
+          ? "Product updated successfully!"
+          : "Product added to catalog!"
+      );
       await loadData();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setStatusMessage(data.error || "Could not save product.");
     }
   };
 
   const handleDeleteProduct = async (id: string) => {
     const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
     if (res.ok) {
+      if (editingProductId === id) resetProductForm();
       setProducts((prev) => prev.filter((p) => p._id !== id));
       setStatusMessage("Product removed.");
+    }
+  };
+
+  // Slider Handlers
+  const resetSlideForm = () => {
+    setEditingSlideId(null);
+    setSlideImage("/images/hero-slide-1.jpg");
+    setSlideHeading("");
+    setSlideSubheading("");
+    setSlideCtaLabel("Shop Now");
+    setSlideCtaHref("/shop");
+    setSlideOrder(String(slides.length + 1));
+    setSlideActive(true);
+  };
+
+  const handleStartEditSlide = (slide: SlideRecord) => {
+    setEditingSlideId(slide._id);
+    setSlideImage(slide.image);
+    setSlideHeading(slide.heading);
+    setSlideSubheading(slide.subheading || "");
+    setSlideCtaLabel(slide.ctaLabel || "Shop Now");
+    setSlideCtaHref(slide.ctaHref || "/shop");
+    setSlideOrder(String(slide.order || 1));
+    setSlideActive(slide.active !== false);
+    setStatusMessage(`Editing slide "${slide.heading}"`);
+  };
+
+  const handleSaveSlide = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      image: slideImage,
+      heading: slideHeading,
+      subheading: slideSubheading,
+      ctaLabel: slideCtaLabel,
+      ctaHref: slideCtaHref,
+      alt: slideHeading,
+      order: Number(slideOrder) || 1,
+      active: slideActive,
+    };
+
+    const res = editingSlideId
+      ? await fetch(`/api/slides/${editingSlideId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        })
+      : await fetch("/api/slides", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+    if (res.ok) {
+      resetSlideForm();
+      setStatusMessage(
+        editingSlideId
+          ? "Homepage slider updated!"
+          : "New slide added to homepage!"
+      );
+      await loadData();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setStatusMessage(data.error || "Could not save slide.");
+    }
+  };
+
+  const handleToggleSlideActive = async (slide: SlideRecord) => {
+    const res = await fetch(`/api/slides/${slide._id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !slide.active }),
+    });
+    if (res.ok) {
+      setSlides((prev) =>
+        prev.map((s) => (s._id === slide._id ? { ...s, active: !s.active } : s))
+      );
+      setStatusMessage(
+        !slide.active ? "Slide is now visible on homepage." : "Slide hidden."
+      );
+    }
+  };
+
+  const handleDeleteSlide = async (id: string) => {
+    const res = await fetch(`/api/slides/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      if (editingSlideId === id) resetSlideForm();
+      setSlides((prev) => prev.filter((s) => s._id !== id));
+      setStatusMessage("Slide removed.");
     }
   };
 
@@ -168,6 +406,71 @@ export default function AdminDashboardPage() {
     .filter((o) => o.status !== "Cancelled")
     .reduce((sum, o) => sum + o.total, 0);
   const newLeadsCount = leads.filter((l) => l.status === "New Lead").length;
+
+  if (!authChecked) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-24 text-center text-sm text-[#101010]/60">
+        Checking admin session...
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-md items-center px-4 py-16">
+        <form
+          onSubmit={handleLogin}
+          className="w-full space-y-5 rounded-2xl border border-[#101010]/10 bg-white p-8 shadow-sm"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#103B68] text-white">
+              <Lock className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#16A6A5]">
+                MyoMed™ Store Admin
+              </p>
+              <h1 className="text-xl font-bold text-[#103B68]">Admin Login</h1>
+            </div>
+          </div>
+
+          <p className="text-xs leading-relaxed text-[#101010]/65">
+            Enter your admin passcode to manage products, homepage slider
+            images, phone leads, and customer orders.
+          </p>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#103B68]">
+              Admin Passcode
+            </label>
+            <input
+              type="password"
+              required
+              autoFocus
+              value={passcodeInput}
+              onChange={(e) => setPasscodeInput(e.target.value)}
+              placeholder="Enter passcode"
+              className="w-full rounded-xl border border-[#101010]/20 px-4 py-2.5 text-sm outline-none focus:border-[#103B68]"
+            />
+          </div>
+
+          {authError && (
+            <p className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700">
+              {authError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loggingIn}
+            className="w-full rounded-[16px] bg-[#103B68] py-3 text-sm font-semibold text-white transition hover:bg-[#0b2a4b] disabled:opacity-60"
+          >
+            {loggingIn ? "Signing in..." : "Unlock Admin Panel"}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 lg:px-8">
@@ -211,6 +514,15 @@ export default function AdminDashboardPage() {
             className="inline-flex items-center gap-1.5 rounded-full border border-[#101010]/15 bg-white px-4 py-1.5 text-xs font-semibold text-[#103B68] hover:bg-[#FBFBFB]"
           >
             Seed Products
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Logout
           </button>
         </div>
       </div>
@@ -306,6 +618,19 @@ export default function AdminDashboardPage() {
           }`}
         >
           Products ({products.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("slider")}
+          className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition ${
+            tab === "slider"
+              ? "bg-[#103B68] text-white"
+              : "bg-[#F2F2F2] text-[#101010] hover:bg-[#E5E5E5]"
+          }`}
+        >
+          <ImageIcon className="h-4 w-4" />
+          Hero Slider ({slides.length})
         </button>
       </div>
 
@@ -487,17 +812,32 @@ export default function AdminDashboardPage() {
             </tbody>
           </table>
         </div>
-      ) : (
+      ) : tab === "products" ? (
         <div className="mt-6 grid gap-8 lg:grid-cols-12">
-          {/* Add Product Form */}
+          {/* Add / Edit Product Form */}
           <form
-            onSubmit={handleCreateProduct}
+            onSubmit={handleSaveProduct}
             className="space-y-4 rounded-2xl border border-[#101010]/10 bg-white p-6 lg:col-span-5"
           >
-            <h2 className="flex items-center gap-2 text-base font-bold text-[#103B68]">
-              <Plus className="h-4 w-4 text-[#16A6A5]" />
-              Add New Product
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[#103B68]">
+                {editingProductId ? (
+                  <Pencil className="h-4 w-4 text-[#16A6A5]" />
+                ) : (
+                  <Plus className="h-4 w-4 text-[#16A6A5]" />
+                )}
+                {editingProductId ? "Edit Product" : "Add New Product"}
+              </h2>
+              {editingProductId && (
+                <button
+                  type="button"
+                  onClick={resetProductForm}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#101010]/60 hover:text-[#101010]"
+                >
+                  <X className="h-3.5 w-3.5" /> Cancel
+                </button>
+              )}
+            </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#103B68]">
                 Product Name *
@@ -579,18 +919,54 @@ export default function AdminDashboardPage() {
                 />
               </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#103B68]">
-                Product Image
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-[#103B68]">
+                Product Image (Upload or URL)
               </label>
-              <select
+              <div className="flex items-center gap-3">
+                <img
+                  src={image || "/images/knee-massager.svg"}
+                  alt="Preview"
+                  className="h-14 w-14 shrink-0 rounded-lg border border-[#101010]/10 bg-[#F2F2F2] object-cover"
+                />
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#103B68]/25 bg-[#FBFBFB] px-3.5 py-2 text-xs font-semibold text-[#103B68] hover:bg-[#eef9f9]">
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingProductImg ? "Uploading..." : "Upload Image"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingProductImg}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        uploadImageFile(file, setImage, setUploadingProductImg);
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
                 value={image}
                 onChange={(e) => setImage(e.target.value)}
-                className="w-full rounded-xl border border-[#101010]/20 bg-white px-3 py-2 text-sm outline-none focus:border-[#103B68]"
+                placeholder="/uploads/... or https://..."
+                className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-xs outline-none focus:border-[#103B68]"
+              />
+              <select
+                value={
+                  IMAGE_PRESETS.some((p) => p.value === image) ? image : ""
+                }
+                onChange={(e) => {
+                  if (e.target.value) setImage(e.target.value);
+                }}
+                className="w-full rounded-xl border border-[#101010]/15 bg-[#FBFBFB] px-3 py-1.5 text-xs text-[#101010]/70 outline-none"
               >
+                <option value="">Or choose a default preset...</option>
                 {IMAGE_PRESETS.map((img) => (
                   <option key={img.value} value={img.value}>
-                    {img.label} ({img.value})
+                    {img.label}
                   </option>
                 ))}
               </select>
@@ -609,9 +985,10 @@ export default function AdminDashboardPage() {
             </div>
             <button
               type="submit"
-              className="w-full rounded-[16px] bg-[#101010] py-3 text-sm font-medium text-white transition hover:bg-[#103B68]"
+              disabled={uploadingProductImg}
+              className="w-full rounded-[16px] bg-[#101010] py-3 text-sm font-medium text-white transition hover:bg-[#103B68] disabled:opacity-60"
             >
-              Save Product
+              {editingProductId ? "Update Product" : "Save Product"}
             </button>
           </form>
 
@@ -620,13 +997,17 @@ export default function AdminDashboardPage() {
             {products.map((prod) => (
               <div
                 key={prod._id}
-                className="flex items-center justify-between gap-4 rounded-2xl border border-[#101010]/10 bg-white p-4"
+                className={`flex items-center justify-between gap-4 rounded-2xl border bg-white p-4 ${
+                  editingProductId === prod._id
+                    ? "border-[#16A6A5] ring-1 ring-[#16A6A5]/30"
+                    : "border-[#101010]/10"
+                }`}
               >
                 <div className="flex items-center gap-4">
                   <img
                     src={prod.image}
                     alt={prod.name}
-                    className="h-14 w-16 bg-[#F2F2F2] object-cover"
+                    className="h-14 w-16 rounded-lg bg-[#F2F2F2] object-cover"
                   />
                   <div>
                     <p className="text-sm font-semibold text-[#101010]">
@@ -640,16 +1021,271 @@ export default function AdminDashboardPage() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteProduct(prod._id)}
-                  aria-label="Delete product"
-                  className="rounded-lg p-2 text-[#101010]/40 hover:bg-rose-50 hover:text-rose-600"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditProduct(prod)}
+                    aria-label="Edit product"
+                    className="rounded-lg p-2 text-[#103B68]/70 hover:bg-[#eef9f9] hover:text-[#103B68]"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteProduct(prod._id)}
+                    aria-label="Delete product"
+                    className="rounded-lg p-2 text-[#101010]/40 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-8 lg:grid-cols-12">
+          {/* Add / Edit Hero Slide Form */}
+          <form
+            onSubmit={handleSaveSlide}
+            className="space-y-4 rounded-2xl border border-[#101010]/10 bg-white p-6 lg:col-span-5"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[#103B68]">
+                {editingSlideId ? (
+                  <Pencil className="h-4 w-4 text-[#16A6A5]" />
+                ) : (
+                  <Plus className="h-4 w-4 text-[#16A6A5]" />
+                )}
+                {editingSlideId ? "Edit Hero Slide" : "Add Homepage Slide"}
+              </h2>
+              {editingSlideId && (
+                <button
+                  type="button"
+                  onClick={resetSlideForm}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#101010]/60 hover:text-[#101010]"
+                >
+                  <X className="h-3.5 w-3.5" /> Cancel
+                </button>
+              )}
+            </div>
+
+            {/* Banner Image Upload + Live Preview */}
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-[#103B68]">
+                Slider Banner Image *
+              </label>
+              <div className="relative h-32 w-full overflow-hidden rounded-xl border border-[#101010]/10 bg-[#101010]">
+                {slideImage && (
+                  <img
+                    src={slideImage}
+                    alt="Slide preview"
+                    className="h-full w-full object-cover opacity-80"
+                  />
+                )}
+                <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 via-black/20 to-transparent p-3">
+                  <p className="line-clamp-1 text-xs font-medium text-white">
+                    {slideHeading || "Banner preview"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#103B68]/25 bg-[#FBFBFB] px-3.5 py-2 text-xs font-semibold text-[#103B68] hover:bg-[#eef9f9]">
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingSlideImg ? "Uploading..." : "Upload Banner"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingSlideImg}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        uploadImageFile(file, setSlideImage, setUploadingSlideImg);
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <span className="text-[11px] text-[#101010]/50">
+                  JPG, PNG, WebP (max 5MB)
+                </span>
+              </div>
+              <input
+                type="text"
+                required
+                value={slideImage}
+                onChange={(e) => setSlideImage(e.target.value)}
+                placeholder="/uploads/... or https://..."
+                className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-xs outline-none focus:border-[#103B68]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#103B68]">
+                Headline *
+              </label>
+              <input
+                type="text"
+                required
+                value={slideHeading}
+                onChange={(e) => setSlideHeading(e.target.value)}
+                placeholder="e.g. Make wellness part of your everyday."
+                className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#103B68]">
+                Subheading
+              </label>
+              <textarea
+                rows={2}
+                value={slideSubheading}
+                onChange={(e) => setSlideSubheading(e.target.value)}
+                placeholder="Thoughtfully chosen essentials for everyday comfort..."
+                className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#103B68]">
+                  Button Text
+                </label>
+                <input
+                  type="text"
+                  value={slideCtaLabel}
+                  onChange={(e) => setSlideCtaLabel(e.target.value)}
+                  placeholder="Shop Now"
+                  className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#103B68]">
+                  Button Link
+                </label>
+                <input
+                  type="text"
+                  value={slideCtaHref}
+                  onChange={(e) => setSlideCtaHref(e.target.value)}
+                  placeholder="/shop"
+                  className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 items-center gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#103B68]">
+                  Display Order
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={slideOrder}
+                  onChange={(e) => setSlideOrder(e.target.value)}
+                  className="w-full rounded-xl border border-[#101010]/20 px-3.5 py-2 text-sm outline-none focus:border-[#103B68]"
+                />
+              </div>
+              <label className="mt-5 inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#103B68]">
+                <input
+                  type="checkbox"
+                  checked={slideActive}
+                  onChange={(e) => setSlideActive(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#101010]/30 accent-[#103B68]"
+                />
+                Visible on homepage
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={uploadingSlideImg}
+              className="w-full rounded-[16px] bg-[#101010] py-3 text-sm font-medium text-white transition hover:bg-[#103B68] disabled:opacity-60"
+            >
+              {editingSlideId ? "Update Slide" : "Add Slide"}
+            </button>
+          </form>
+
+          {/* Existing Slides List */}
+          <div className="space-y-3 lg:col-span-7">
+            {slides.map((slide) => (
+              <div
+                key={slide._id}
+                className={`flex flex-col justify-between gap-4 rounded-2xl border bg-white p-4 sm:flex-row sm:items-center ${
+                  editingSlideId === slide._id
+                    ? "border-[#16A6A5] ring-1 ring-[#16A6A5]/30"
+                    : "border-[#101010]/10"
+                }`}
+              >
+                <div className="flex items-center gap-4">
+                  <img
+                    src={slide.image}
+                    alt={slide.alt || slide.heading}
+                    className="h-16 w-28 shrink-0 rounded-lg bg-[#101010] object-cover"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[#F2F2F2] px-1.5 py-0.5 text-[10px] font-bold text-[#103B68]">
+                        #{slide.order}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          slide.active
+                            ? "bg-[#eef9f9] text-[#108474]"
+                            : "bg-gray-100 text-gray-500"
+                        }`}
+                      >
+                        {slide.active ? "Active" : "Hidden"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-semibold text-[#101010]">
+                      {slide.heading}
+                    </p>
+                    <p className="line-clamp-1 text-xs text-[#101010]/60">
+                      {slide.ctaLabel} → {slide.ctaHref}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 self-end sm:self-center">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSlideActive(slide)}
+                    title={slide.active ? "Hide slide" : "Show slide"}
+                    className="rounded-lg p-2 text-[#101010]/55 hover:bg-[#F2F2F2] hover:text-[#103B68]"
+                  >
+                    {slide.active ? (
+                      <Eye className="h-4 w-4" />
+                    ) : (
+                      <EyeOff className="h-4 w-4" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditSlide(slide)}
+                    aria-label="Edit slide"
+                    className="rounded-lg p-2 text-[#103B68]/70 hover:bg-[#eef9f9] hover:text-[#103B68]"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSlide(slide._id)}
+                    aria-label="Delete slide"
+                    className="rounded-lg p-2 text-[#101010]/40 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {slides.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-[#101010]/20 bg-white p-10 text-center text-sm text-[#101010]/55">
+                No slides configured yet. Add your first homepage banner on the
+                left!
+              </div>
+            )}
           </div>
         </div>
       )}

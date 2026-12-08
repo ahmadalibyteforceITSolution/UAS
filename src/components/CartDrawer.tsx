@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Lock,
@@ -36,10 +36,50 @@ export default function CartDrawer() {
   const [phoneInput, setPhoneInput] = useState(capturedPhone);
   const [savingPhone, setSavingPhone] = useState(false);
   const [phoneError, setPhoneError] = useState("");
-
-  if (!isOpen) return null;
+  const lastAutoSavedRef = useRef("");
 
   const activePhone = phoneInput || capturedPhone;
+
+  // Auto-save phone number to database as soon as 10+ digits are entered
+  useEffect(() => {
+    if (!isOpen || items.length === 0) return;
+    const cleaned = activePhone.trim();
+    const digits = cleaned.replace(/\D/g, "");
+    if (digits.length < 10 || digits === lastAutoSavedRef.current) return;
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/leads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone: cleaned,
+            items: items.map((i) => ({
+              productId: i.productId,
+              slug: i.slug,
+              name: i.name,
+              image: i.image,
+              price: i.price,
+              quantity: i.quantity,
+            })),
+            subtotal,
+            source: "Cart Drawer Auto-Capture",
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          lastAutoSavedRef.current = digits;
+          setCapturedLead(cleaned, data.lead?._id ?? null);
+        }
+      } catch {
+        // Silent background capture
+      }
+    }, 700);
+
+    return () => clearTimeout(timer);
+  }, [activePhone, isOpen, items, subtotal, setCapturedLead]);
+
+  if (!isOpen) return null;
 
   const handlePhoneNext = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -7,6 +7,11 @@ import {
   type LeadRecord,
   type LeadStatus,
 } from "@/models/Lead";
+import {
+  SlideModel,
+  DEFAULT_SLIDES,
+  type SlideRecord,
+} from "@/models/Slide";
 import { SEED_PRODUCTS, type ProductItem } from "@/lib/seedData";
 
 // Global in-memory fallback store when MONGODB_URI is not configured yet.
@@ -17,6 +22,15 @@ declare global {
   var demoOrdersStore: OrderRecord[] | undefined;
   // eslint-disable-next-line no-var
   var demoLeadsStore: LeadRecord[] | undefined;
+  // eslint-disable-next-line no-var
+  var demoSlidesStore: SlideRecord[] | undefined;
+}
+
+function getDemoSlides(): SlideRecord[] {
+  if (!global.demoSlidesStore) {
+    global.demoSlidesStore = structuredClone(DEFAULT_SLIDES);
+  }
+  return global.demoSlidesStore;
 }
 
 function getDemoProducts(): ProductItem[] {
@@ -272,6 +286,26 @@ export async function deleteProductById(id: string): Promise<boolean> {
   return true;
 }
 
+export async function updateProductById(
+  id: string,
+  payload: Partial<Omit<ProductItem, "_id">>
+): Promise<ProductItem | null> {
+  const db = await connectToDatabase();
+  if (db) {
+    const updated = await ProductModel.findByIdAndUpdate(id, payload, {
+      new: true,
+    }).lean();
+    return updated
+      ? serializeProduct(updated as unknown as Record<string, unknown>)
+      : null;
+  }
+  const store = getDemoProducts();
+  const idx = store.findIndex((p) => p._id === id);
+  if (idx === -1) return null;
+  store[idx] = { ...store[idx], ...payload };
+  return store[idx];
+}
+
 export async function seedProductsToMongo(): Promise<{
   count: number;
   source: "mongodb" | "demo";
@@ -381,8 +415,29 @@ export async function createLead(payload: {
   subtotal: number;
   source?: string;
 }): Promise<{ lead: LeadRecord; source: "mongodb" | "demo" }> {
+  const normalizedDigits = payload.phone.replace(/\D/g, "");
+  const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000);
   const db = await connectToDatabase();
+
   if (db) {
+    // Deduplicate recent active lead from the same phone number (e.g. auto-save + Next click)
+    const recent = await LeadModel.findOne({
+      phone: payload.phone,
+      status: "New Lead",
+      createdAt: { $gte: thirtyMinsAgo },
+    }).sort({ createdAt: -1 });
+
+    if (recent) {
+      recent.items = payload.items;
+      recent.subtotal = payload.subtotal;
+      if (payload.source) recent.source = payload.source;
+      await recent.save();
+      return {
+        lead: serializeLead(recent.toObject()),
+        source: "mongodb",
+      };
+    }
+
     const created = await LeadModel.create({
       phone: payload.phone,
       items: payload.items,
@@ -397,6 +452,22 @@ export async function createLead(payload: {
   }
 
   const now = new Date().toISOString();
+  const existing = getDemoLeads().find(
+    (l) =>
+      l.status === "New Lead" &&
+      l.phone.replace(/\D/g, "") === normalizedDigits &&
+      new Date(l.createdAt).getTime() >= thirtyMinsAgo.getTime()
+  );
+
+  if (existing) {
+    existing.phone = payload.phone;
+    existing.items = payload.items;
+    existing.subtotal = payload.subtotal;
+    if (payload.source) existing.source = payload.source;
+    existing.updatedAt = now;
+    return { lead: existing, source: "demo" };
+  }
+
   const record: LeadRecord = {
     _id: `lead-${Date.now()}`,
     phone: payload.phone,
@@ -479,4 +550,97 @@ export async function findOrdersByQuery(query: string): Promise<OrderRecord[]> {
       o.orderNumber.toLowerCase().includes(lower) ||
       o.phone.toLowerCase().includes(lower)
   );
+}
+
+function serializeSlide(doc: unknown): SlideRecord {
+  const record = doc as Record<string, unknown>;
+  return {
+    ...(record as unknown as SlideRecord),
+    _id: String(record._id),
+  };
+}
+
+export async function listSlides(onlyActive = false): Promise<{
+  slides: SlideRecord[];
+  source: "mongodb" | "demo";
+}> {
+  const db = await connectToDatabase();
+  if (db) {
+    const existingCount = await SlideModel.countDocuments();
+    if (existingCount === 0) {
+      const toInsert = DEFAULT_SLIDES.map(({ _id: _omit, ...rest }) => rest);
+      await SlideModel.insertMany(toInsert);
+    }
+    const filter = onlyActive ? { active: true } : {};
+    const docs = await SlideModel.find(filter)
+      .sort({ order: 1, createdAt: 1 })
+      .lean();
+    return {
+      slides: docs.map((d) =>
+        serializeSlide(d as unknown as Record<string, unknown>)
+      ),
+      source: "mongodb",
+    };
+  }
+
+  let items = [...getDemoSlides()].sort((a, b) => a.order - b.order);
+  if (onlyActive) {
+    items = items.filter((s) => s.active);
+  }
+  return { slides: items, source: "demo" };
+}
+
+export async function createSlide(
+  payload: Omit<SlideRecord, "_id">
+): Promise<{ slide: SlideRecord; source: "mongodb" | "demo" }> {
+  const db = await connectToDatabase();
+  if (db) {
+    const created = await SlideModel.create(payload);
+    return {
+      slide: serializeSlide(created.toObject()),
+      source: "mongodb",
+    };
+  }
+
+  const record: SlideRecord = {
+    ...payload,
+    _id: `slide-${Date.now()}`,
+  };
+  getDemoSlides().push(record);
+  return { slide: record, source: "demo" };
+}
+
+export async function updateSlideById(
+  id: string,
+  payload: Partial<Omit<SlideRecord, "_id">>
+): Promise<SlideRecord | null> {
+  const db = await connectToDatabase();
+  if (db) {
+    const updated = await SlideModel.findByIdAndUpdate(id, payload, {
+      new: true,
+    }).lean();
+    return updated
+      ? serializeSlide(updated as unknown as Record<string, unknown>)
+      : null;
+  }
+
+  const store = getDemoSlides();
+  const idx = store.findIndex((s) => s._id === id);
+  if (idx === -1) return null;
+  store[idx] = { ...store[idx], ...payload };
+  return store[idx];
+}
+
+export async function deleteSlideById(id: string): Promise<boolean> {
+  const db = await connectToDatabase();
+  if (db) {
+    const res = await SlideModel.findByIdAndDelete(id);
+    return Boolean(res);
+  }
+
+  const store = getDemoSlides();
+  const idx = store.findIndex((s) => s._id === id);
+  if (idx === -1) return false;
+  store.splice(idx, 1);
+  return true;
 }

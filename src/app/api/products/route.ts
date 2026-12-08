@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createProduct, listProducts } from "@/lib/dataStore";
+import { isAdminAuthenticated } from "@/lib/adminAuth";
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,6 +22,14 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const authed = await isAdminAuthenticated();
+    if (!authed) {
+      return NextResponse.json(
+        { error: "Admin authentication required." },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const {
       name,
