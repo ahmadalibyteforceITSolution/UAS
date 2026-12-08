@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#f7fbfa"/>
+      <stop offset="100%" stop-color="#e5f0ee"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c3a42"/>
+      <stop offset="55%" stop-color="#1a242a"/>
+      <stop offset="100%" stop-color="#10181d"/>
+    </linearGradient>
+    <linearGradient id="strap" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#145a56"/>
+      <stop offset="50%" stop-color="#1f7b75"/>
+      <stop offset="100%" stop-color="#0f4744"/>
+    </linearGradient>
+    <radialGradient id="irGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff4d4d" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#ff2e2e" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#ff2e2e" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="26" stdDeviation="22" flood-color="#0b3b3c" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="495" rx="230" ry="32" fill="#0b3b3c" opacity="0.12"/>
+  <g filter="url(#shadow)">
+    <!-- Side straps -->
+    <path d="M145 255 C195 230, 260 225, 310 235 L310 385 C255 390, 190 380, 145 355 C128 345, 128 265, 145 255 Z" fill="url(#strap)"/>
+    <path d="M655 255 C605 230, 540 225, 490 235 L490 385 C545 390, 610 380, 655 355 C672 345, 672 265, 655 255 Z" fill="url(#strap)"/>
+    <!-- Main contoured knee wrap shell -->
+    <rect x="240" y="160" width="320" height="295" rx="76" fill="url(#body)" stroke="#3b4d57" stroke-width="3"/>
+    <!-- Inner red light therapy aura -->
+    <ellipse cx="400" cy="345" rx="115" ry="62" fill="url(#irGlow)"/>
+    <!-- Subtle infrared emitter dots -->
+    <circle cx="348" cy="345" r="7" fill="#ff5b5b"/>
+    <circle cx="382" cy="358" r="7" fill="#ff5b5b"/>
+    <circle cx="418" cy="358" r="7" fill="#ff5b5b"/>
+    <circle cx="452" cy="345" r="7" fill="#ff5b5b"/>
+    <!-- Digital LED Touchscreen Panel -->
+    <rect x="315" y="198" width="170" height="92" rx="20" fill="#091014" stroke="#249188" stroke-width="2.5"/>
+    <text x="400" y="246" text-anchor="middle" fill="#42e3d3" font-family="system-ui, sans-serif" font-size="34" font-weight="700">50°C</text>
+    <text x="400" y="271" text-anchor="middle" fill="#9fb5b9" font-family="system-ui, sans-serif" font-size="12" letter-spacing="2">IR HEAT • AIR • VIB</text>
+    <!-- Control accents -->
+    <circle cx="344" cy="242" r="5" fill="#10b981"/>
+    <circle cx="456" cy="242" r="5" fill="#f97316"/>
+    <!-- Stitch detailing -->
+    <rect x="262" y="180" width="276" height="255" rx="60" stroke="#42ada3" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="6 6"/>
+  </g>
+  <text x="400" y="555" text-anchor="middle" fill="#0f4a47" font-family="system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="3" opacity="0.65">THERMAKNEE PRO • 660NM INFRARED</text>
+</svg>

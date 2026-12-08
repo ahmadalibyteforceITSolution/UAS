@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#f8fcfb"/>
+      <stop offset="100%" stop-color="#e3efed"/>
+    </radialGradient>
+    <linearGradient id="boot" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#27363e"/>
+      <stop offset="60%" stop-color="#172228"/>
+      <stop offset="100%" stop-color="#0e161a"/>
+    </linearGradient>
+    <linearGradient id="tealBand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#135d59"/>
+      <stop offset="50%" stop-color="#249188"/>
+      <stop offset="100%" stop-color="#135d59"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feDropShadow dx="0" dy="26" stdDeviation="20" flood-color="#0b3b3c" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="495" rx="220" ry="28" fill="#0b3b3c" opacity="0.12"/>
+  <g filter="url(#shadow)">
+    <!-- Ankle & foot ergonomic compression wrap silhouette -->
+    <path d="M290 135 L435 135 C455 135, 468 150, 468 170 L468 315 C468 335, 485 348, 515 352 L585 362 C618 368, 635 390, 632 420 C628 450, 602 465, 565 465 L312 465 C272 465, 250 438, 250 398 L250 175 C250 150, 268 135, 290 135 Z" fill="url(#boot)" stroke="#394c56" stroke-width="3"/>
+    <!-- Compression bands -->
+    <rect x="246" y="198" width="226" height="36" rx="14" fill="url(#tealBand)"/>
+    <rect x="246" y="268" width="226" height="32" rx="14" fill="url(#tealBand)" opacity="0.88"/>
+    <path d="M405 352 L545 372 L538 408 L398 388 Z" fill="url(#tealBand)" opacity="0.9"/>
+    <!-- Snap-on Digital Heat Controller -->
+    <rect x="305" y="160" width="110" height="156" rx="22" fill="#0a1115" stroke="#42ada3" stroke-width="2.5"/>
+    <text x="360" y="218" text-anchor="middle" fill="#42e3d3" font-family="system-ui, sans-serif" font-size="28" font-weight="700">48°C</text>
+    <text x="360" y="242" text-anchor="middle" fill="#9fb5b9" font-family="system-ui, sans-serif" font-size="11" letter-spacing="1.5">360° AIR</text>
+    <circle cx="360" cy="282" r="14" fill="#17746e"/>
+    <circle cx="360" cy="282" r="6" fill="#42e3d3"/>
+  </g>
+  <text x="400" y="555" text-anchor="middle" fill="#0f4a47" font-family="system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="3" opacity="0.65">ANKLERELIEF PRO • AIR COMPRESSION</text>
+</svg>

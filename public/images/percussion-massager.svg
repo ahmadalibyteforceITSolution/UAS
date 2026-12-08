@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#f9fcfb"/>
+      <stop offset="100%" stop-color="#e5f0ee"/>
+    </radialGradient>
+    <linearGradient id="gunBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c7a74"/>
+      <stop offset="55%" stop-color="#0f4e4b"/>
+      <stop offset="100%" stop-color="#082d2d"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e2eaec"/>
+      <stop offset="50%" stop-color="#9fb2b8"/>
+      <stop offset="100%" stop-color="#5d7279"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feDropShadow dx="0" dy="24" stdDeviation="20" flood-color="#0b3b3c" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="495" rx="235" ry="26" fill="#0b3b3c" opacity="0.11"/>
+  <g filter="url(#shadow)">
+    <!-- Percussion piston & ball head -->
+    <rect x="200" y="216" width="80" height="28" rx="6" fill="url(#metal)"/>
+    <circle cx="182" cy="230" r="46" fill="#182329" stroke="#364852" stroke-width="3"/>
+    <!-- Main cylindrical motor barrel -->
+    <rect x="265" y="168" width="275" height="124" rx="52" fill="url(#gunBody)" stroke="#42ada3" stroke-opacity="0.4" stroke-width="2.5"/>
+    <!-- Rear LED ring -->
+    <circle cx="512" cy="230" r="24" fill="#071316" stroke="#42e3d3" stroke-width="3"/>
+    <text x="512" y="236" text-anchor="middle" fill="#42e3d3" font-family="system-ui, sans-serif" font-size="14" font-weight="700">L6</text>
+    <!-- Ergonomic Handle -->
+    <rect x="372" y="278" width="84" height="190" rx="34" fill="url(#gunBody)"/>
+    <rect x="386" y="310" width="56" height="120" rx="18" fill="#0a2727" opacity="0.55"/>
+    <!-- 3 Extra Attachment Heads displayed neatly on right -->
+    <g transform="translate(575, 365)">
+      <rect x="0" y="34" width="66" height="18" rx="9" fill="#1a262c"/>
+      <rect x="24" y="0" width="18" height="40" rx="9" fill="#1a262c"/>
+      <text x="33" y="76" text-anchor="middle" fill="#135d59" font-family="system-ui, sans-serif" font-size="11" font-weight="600">FLAT</text>
+    </g>
+    <g transform="translate(575, 255)">
+      <path d="M12 0 L24 0 L24 38 L42 38 L42 0 L54 0 L54 50 C54 60, 44 68, 33 68 C22 68, 12 60, 12 50 Z" fill="#1a262c"/>
+      <text x="33" y="88" text-anchor="middle" fill="#135d59" font-family="system-ui, sans-serif" font-size="11" font-weight="600">SPINE</text>
+    </g>
+  </g>
+  <text x="400" y="555" text-anchor="middle" fill="#0f4a47" font-family="system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="3" opacity="0.65">MYOPULSE COMPACT • 3200 RPM BRUSHLESS</text>
+</svg>

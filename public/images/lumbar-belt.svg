@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#f8fcfb"/>
+      <stop offset="100%" stop-color="#e5f0ee"/>
+    </radialGradient>
+    <linearGradient id="belt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c3a42"/>
+      <stop offset="50%" stop-color="#1a242a"/>
+      <stop offset="100%" stop-color="#11191e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#145d58"/>
+      <stop offset="50%" stop-color="#2ca197"/>
+      <stop offset="100%" stop-color="#145d58"/>
+    </linearGradient>
+    <radialGradient id="warmth" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff6b4a" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ff6b4a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feDropShadow dx="0" dy="26" stdDeviation="20" flood-color="#0b3b3c" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="485" rx="260" ry="28" fill="#0b3b3c" opacity="0.11"/>
+  <g filter="url(#shadow)">
+    <!-- Side tension straps -->
+    <path d="M105 245 L250 220 L250 380 L105 355 C90 352, 90 248, 105 245 Z" fill="url(#accent)"/>
+    <path d="M695 245 L550 220 L550 380 L695 355 C710 352, 710 248, 695 245 Z" fill="url(#accent)"/>
+    <!-- Wide Orthopedic Lumbar Pad -->
+    <rect x="215" y="175" width="370" height="250" rx="56" fill="url(#belt)" stroke="#3e515c" stroke-width="3"/>
+    <!-- Far-Infrared Heat Glow -->
+    <ellipse cx="400" cy="300" rx="135" ry="82" fill="url(#warmth)"/>
+    <!-- 4 Ergonomic Spine Support Stays -->
+    <rect x="285" y="210" width="16" height="180" rx="8" fill="#2c3e47" stroke="#42ada3" stroke-opacity="0.5"/>
+    <rect x="345" y="200" width="16" height="200" rx="8" fill="#2c3e47" stroke="#42ada3" stroke-opacity="0.6"/>
+    <rect x="439" y="200" width="16" height="200" rx="8" fill="#2c3e47" stroke="#42ada3" stroke-opacity="0.6"/>
+    <rect x="499" y="210" width="16" height="180" rx="8" fill="#2c3e47" stroke="#42ada3" stroke-opacity="0.5"/>
+    <!-- Center Controller Pill -->
+    <rect x="372" y="255" width="56" height="90" rx="22" fill="#091115" stroke="#42e3d3" stroke-width="2.5"/>
+    <circle cx="400" cy="286" r="10" fill="#ff5e42"/>
+    <circle cx="400" cy="318" r="8" fill="#42e3d3"/>
+  </g>
+  <text x="400" y="555" text-anchor="middle" fill="#0f4a47" font-family="system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="3" opacity="0.65">SPINEDECOMP • FAR-INFRARED LUMBAR BELT</text>
+</svg>

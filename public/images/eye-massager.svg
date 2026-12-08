@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e8f3f2"/>
+    </radialGradient>
+    <linearGradient id="visor" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#edf2f4"/>
+      <stop offset="100%" stop-color="#cfdce0"/>
+    </linearGradient>
+    <linearGradient id="trim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#17746e"/>
+      <stop offset="50%" stop-color="#42ada3"/>
+      <stop offset="100%" stop-color="#17746e"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feDropShadow dx="0" dy="28" stdDeviation="20" flood-color="#0b3b3c" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <ellipse cx="400" cy="480" rx="235" ry="28" fill="#0b3b3c" opacity="0.1"/>
+  <g filter="url(#shadow)">
+    <!-- Soft elastic head strap -->
+    <path d="M180 280 C165 180, 270 135, 400 135 C530 135, 635 180, 620 280" stroke="#1e2d34" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <!-- Inner cushioned leather pad -->
+    <path d="M175 265 C175 218, 225 205, 400 205 C575 205, 625 218, 625 265 L612 365 C605 405, 530 422, 468 412 C432 406, 422 372, 400 372 C378 372, 368 406, 332 412 C270 422, 195 405, 188 365 Z" fill="#18242a"/>
+    <!-- Pearl White Front Visor -->
+    <path d="M188 272 C188 228, 240 218, 400 218 C560 218, 612 228, 612 272 L600 358 C593 394, 524 410, 468 400 C434 394, 424 360, 400 360 C376 360, 366 394, 332 400 C276 410, 207 394, 200 358 Z" fill="url(#visor)" stroke="#dce7ea" stroke-width="3"/>
+    <!-- Center fold hinge line -->
+    <line x1="400" y1="224" x2="400" y2="354" stroke="#b9ccd1" stroke-width="2.5"/>
+    <!-- Teal LED status strip -->
+    <rect x="275" y="294" width="250" height="10" rx="5" fill="url(#trim)"/>
+    <!-- Subtle Bluetooth & Heat icons -->
+    <circle cx="545" cy="264" r="9" fill="#0f4a47"/>
+    <circle cx="545" cy="264" r="4" fill="#42e3d3"/>
+    <text x="276" y="270" fill="#17746e" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="2">42°C SPA WARMTH</text>
+  </g>
+  <text x="400" y="555" text-anchor="middle" fill="#0f4a47" font-family="system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="3" opacity="0.65">OCULAZEN SMART EYE MASSAGER</text>
+</svg>
