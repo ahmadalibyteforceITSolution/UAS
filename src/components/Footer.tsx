@@ -1,138 +1,158 @@
+"use client";
+
 import Link from "next/link";
-import { Activity, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Check } from "lucide-react";
 import { siteConfig } from "@/lib/siteConfig";
+import ScrollReveal from "@/components/ScrollReveal";
 
 export default function Footer() {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail("");
+  };
+
   return (
-    <footer className="border-t border-brand-900/10 bg-brand-950 text-brand-100">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Brand Column */}
-          <div>
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-800 text-emerald-300">
-                <Activity className="h-5 w-5" />
-              </span>
-              <span className="text-lg font-bold tracking-tight text-white">
-                {siteConfig.shortName}
-                <span className="text-emerald-400">Care</span>
-              </span>
-            </Link>
-            <p className="mt-4 text-sm leading-relaxed text-brand-200/80">
-              {siteConfig.description}
-            </p>
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-brand-900/80 px-3.5 py-1.5 text-xs font-medium text-emerald-300">
-              <ShieldCheck className="h-4 w-4" />
-              1-Year Replacement Warranty
+    <footer className="bg-[#101010] text-white">
+      <div className="mx-auto max-w-[1100px] px-5 pt-16 pb-10 sm:px-8">
+        {/* Top 3-Column Grid matching myomedhealth.in */}
+        <ScrollReveal>
+          <div className="grid gap-10 md:grid-cols-3">
+            {/* Block 1: WARNING / Clinical Disclaimer */}
+            <div>
+              <h3 className="text-[15px] font-semibold uppercase tracking-[0.08em] text-white">
+                WARNING
+              </h3>
+              <p className="mt-4 text-[13.5px] leading-[1.85] text-white/75">
+                Any doctor-like imagery or illustrative characters featured on
+                this website are used for representational purposes only and do
+                not imply endorsement by a real medical professional. Wellness
+                devices are not a substitute for professional medical advice.
+              </p>
+            </div>
+
+            {/* Block 2: Contact Our Support Team */}
+            <div>
+              <h3 className="text-[15px] font-semibold tracking-[0.04em] text-white">
+                Contact Our Support Team
+              </h3>
+              <p className="mt-4 text-[13.5px] leading-[1.85] text-white/75">
+                Have questions about your order or choosing the right device?
+              </p>
+              <a
+                href={`mailto:${siteConfig.supportEmail}`}
+                className="mt-2 inline-block text-[14px] text-white underline decoration-white/40 underline-offset-4 transition hover:text-[#16A6A5] hover:decoration-[#16A6A5]"
+              >
+                {siteConfig.supportEmail}
+              </a>
+            </div>
+
+            {/* Block 3: Customer Support */}
+            <div>
+              <h3 className="text-[15px] font-semibold tracking-[0.04em] text-white">
+                Customer Support
+              </h3>
+              <ul className="mt-4 space-y-2.5 text-[13.5px] text-white/75">
+                <li>
+                  <Link
+                    href="/#why-myomed"
+                    className="transition hover:text-white hover:underline underline-offset-4"
+                  >
+                    About Us
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/#faq"
+                    className="transition hover:text-white hover:underline underline-offset-4"
+                  >
+                    FAQ
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/track-order"
+                    className="transition hover:text-white hover:underline underline-offset-4"
+                  >
+                    Track Your Order
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/shop"
+                    className="transition hover:text-white hover:underline underline-offset-4"
+                  >
+                    Shop All Products
+                  </Link>
+                </li>
+              </ul>
             </div>
           </div>
+        </ScrollReveal>
 
-          {/* Shop Links */}
-          <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              Shop by Area
+        {/* Centered Newsletter Block */}
+        <ScrollReveal delay={120}>
+          <div className="mt-14 flex flex-col items-center text-center">
+            <h3 className="text-[18px] font-normal tracking-[0.04em] text-white sm:text-[20px]">
+              A Little More Wellness in Your Inbox.
             </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-brand-200/80">
-              <li>
-                <Link href="/shop" className="hover:text-white">
-                  All Recovery Devices
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/shop?category=Knee+%26+Joint"
-                  className="hover:text-white"
-                >
-                  Knee & Joint Relief
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/shop?category=Eye+%26+Head"
-                  className="hover:text-white"
-                >
-                  Eye & Migraine Care
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/shop?category=Foot+%26+Ankle"
-                  className="hover:text-white"
-                >
-                  Foot & Ankle Compression
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/shop?category=Back+%26+Posture"
-                  className="hover:text-white"
-                >
-                  Back & Lumbar Support
-                </Link>
-              </li>
-            </ul>
-          </div>
 
-          {/* Customer Care */}
-          <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              Customer Care
-            </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-brand-200/80">
-              <li>
-                <Link href="/track-order" className="hover:text-white">
-                  Track Your Order
-                </Link>
-              </li>
-              <li>
-                <Link href="/checkout" className="hover:text-white">
-                  Cash on Delivery Info
-                </Link>
-              </li>
-              <li>
-                <Link href="/#faq" className="hover:text-white">
-                  Warranty & 30-Day Trial
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin" className="hover:text-white">
-                  Store Admin Portal
-                </Link>
-              </li>
-            </ul>
+            {subscribed ? (
+              <div className="mt-5 inline-flex items-center gap-2 border border-[#16A6A5]/60 bg-[#16A6A5]/15 px-5 py-3 text-sm text-[#8AD6BD]">
+                <Check className="h-4 w-4" />
+                Thank you for subscribing to MyoMed updates!
+              </div>
+            ) : (
+              <form
+                onSubmit={handleSubscribe}
+                className="mt-5 flex w-full max-w-[360px] items-stretch border border-white/45 transition focus-within:border-white"
+              >
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email"
+                  aria-label="Email address"
+                  className="h-[45px] w-full bg-transparent px-4 text-[14px] text-white placeholder:text-white/60 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  aria-label="Subscribe"
+                  className="flex h-[45px] w-[48px] shrink-0 items-center justify-center text-white transition hover:bg-white hover:text-[#101010]"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </form>
+            )}
           </div>
+        </ScrollReveal>
 
-          {/* Contact */}
-          <div>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              Support Desk
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm text-brand-200/80">
-              <li className="flex items-center gap-2.5">
-                <Mail className="h-4 w-4 text-emerald-400" />
-                {siteConfig.supportEmail}
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 text-emerald-400" />
-                {siteConfig.supportPhone}
-              </li>
-              <li className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                Nationwide Express COD Delivery — Lahore, Karachi, Islamabad &
-                150+ Cities
-              </li>
-            </ul>
+        {/* Bottom Copyright & Policy Links */}
+        <div className="mt-14 border-t border-white/15 pt-7 text-center text-[12px] text-white/60">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <span>© {new Date().getFullYear()}, MyoMed.</span>
+            <Link href="/#faq" className="transition hover:text-white">
+              Privacy policy
+            </Link>
+            <Link href="/track-order" className="transition hover:text-white">
+              Shipping policy
+            </Link>
+            <Link href="/#faq" className="transition hover:text-white">
+              Refund policy
+            </Link>
+            <Link href="/track-order" className="transition hover:text-white">
+              Contact information
+            </Link>
+            <Link href="/#faq" className="transition hover:text-white">
+              Terms of service
+            </Link>
           </div>
-        </div>
-
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-brand-900 pt-6 text-xs text-brand-300/70 sm:flex-row">
-          <p>
-            © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
-          </p>
-          <p>
-            Built with Next.js & MongoDB • Wellness devices are not a substitute
-            for professional medical advice.
-          </p>
         </div>
       </div>
     </footer>

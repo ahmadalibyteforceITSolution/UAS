@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import Navbar from "@/components/Navbar";
 import CartDrawer from "@/components/CartDrawer";
 import Footer from "@/components/Footer";
+import MobileBottomNav from "@/components/MobileBottomNav";
+import PromoPopup from "@/components/PromoPopup";
 import { siteConfig } from "@/lib/siteConfig";
 
-const inter = Inter({
+const poppins = Poppins({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-poppins",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -23,13 +27,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="flex min-h-screen flex-col font-sans">
+    <html lang="en" className={poppins.variable}>
+      <body className="flex min-h-screen flex-col bg-white font-sans text-[#101010] pb-16 md:pb-0">
         <CartProvider>
           <Navbar />
           <CartDrawer />
           <main className="flex-1">{children}</main>
           <Footer />
+          <MobileBottomNav />
+          <PromoPopup />
         </CartProvider>
       </body>
     </html>

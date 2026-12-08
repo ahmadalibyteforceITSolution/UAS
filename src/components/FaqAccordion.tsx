@@ -5,20 +5,20 @@ import { ChevronDown } from "lucide-react";
 
 const FAQS = [
   {
-    q: "Is Cash on Delivery (COD) available across Pakistan?",
-    a: "Yes! We offer Cash on Delivery across 150+ cities including Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad, Multan, and Peshawar. Orders above Rs. 5,000 ship completely free.",
+    q: "How does the 90-Day Money-Back Guarantee work?",
+    a: "We stand behind every MyoMed™ wellness essential. Try your device at home for up to 90 days—if you aren't completely satisfied with your everyday comfort, reach out to our support team for a hassle-free return.",
   },
   {
-    q: "How long does delivery take?",
-    a: "Orders placed before 4:00 PM are dispatched the same day. Major cities receive delivery within 2–3 working days, and remote areas within 3–5 working days.",
+    q: "Is Free Shipping & Cash on Delivery available?",
+    a: "Yes! We offer fast nationwide shipping with Cash on Delivery available across 150+ cities. Orders placed before 4:00 PM are carefully packed and dispatched the same day.",
   },
   {
-    q: "Are VeloMed devices safe for seniors and daily use?",
-    a: "Absolutely. Every device includes a built-in 15-minute smart auto shut-off timer, regulated graphene heat levels, and low-voltage USB-C rechargeable batteries. If you have a pacemaker or recent surgery, please consult your doctor before use.",
+    q: "Are MyoMed™ devices safe for seniors and daily use?",
+    a: "Yes. Every device includes a built-in 15-minute smart auto shut-off timer, regulated gentle heat levels, and cordless USB-C rechargeable power. If you have a pacemaker or recent surgery, please consult your doctor before use.",
   },
   {
-    q: "What does the 30-Day Relief Guarantee & 1-Year Warranty cover?",
-    a: "If you don't feel noticeable comfort within 30 days, you can request a hassle-free return. Additionally, all devices carry a 1-year replacement warranty covering battery, heating elements, and motors.",
+    q: "How do I contact Customer Support if I need help?",
+    a: "Our support team is ready to assist with order tracking, setup, or warranty requests via support@myomedhealth.in or through our Track Order page.",
   },
 ];
 
@@ -26,29 +26,38 @@ export default function FaqAccordion() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+    <div className="divide-y divide-[#101010]/10 border-y border-[#101010]/10 bg-white">
       {FAQS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
           <div key={item.q}>
             <button
+              type="button"
               onClick={() => setOpenIndex(isOpen ? null : idx)}
-              className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+              className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition hover:bg-[#FBFBFB]"
             >
-              <span className="text-sm font-bold text-slate-900 sm:text-base">
+              <span className="text-[14.5px] font-medium text-[#101010] sm:text-[15.5px]">
                 {item.q}
               </span>
               <ChevronDown
-                className={`h-5 w-5 shrink-0 text-brand-700 transition-transform duration-200 ${
-                  isOpen ? "rotate-180" : ""
+                className={`h-5 w-5 shrink-0 text-[#103B68] transition-transform duration-300 ${
+                  isOpen ? "rotate-180 text-[#16A6A5]" : ""
                 }`}
               />
             </button>
-            {isOpen && (
-              <div className="px-6 pb-5 text-sm leading-relaxed text-slate-600">
-                {item.a}
+            <div
+              className={`grid transition-all duration-300 ease-out ${
+                isOpen
+                  ? "grid-rows-[1fr] opacity-100"
+                  : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden">
+                <div className="px-5 pb-5 text-[14px] leading-[1.75] text-[#101010]/70">
+                  {item.a}
+                </div>
               </div>
-            )}
+            </div>
           </div>
         );
       })}
